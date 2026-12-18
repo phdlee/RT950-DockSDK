@@ -1,0 +1,48 @@
+{
+  "name": "Beacon Watch",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Resident sample: tray mark, audio tap, hotkey",
+  "categories": [
+    "system",
+    "audio"
+  ],
+  "description": "Sample background service (resident): shows a coloured tray mark on the status bar, taps the receiver audio to measure its level and answers a hotkey (hold 9 on the main screen). Use it as the starting point for any app that must keep running next to other apps.",
+  "kind": "resident",
+  "autostart": false,
+  "icon": "icon.txt",
+  "icon_fg": "#00FF78",
+  "icon_bg": "#003018",
+  "components": [
+    {
+      "kind": "resident",
+      "bin": "build/res.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "Beacon Watch",
+      "comp": 0,
+      "id": 0,
+      "menu": "advanced"
+    }
+  ],
+  "settings": [
+    {
+      "key": "tray",
+      "label": "Tray mark",
+      "type": "bool",
+      "default": 1
+    },
+    {
+      "key": "blink",
+      "label": "Blink",
+      "type": "int",
+      "min": 0,
+      "max": 2000,
+      "default": 0,
+      "step": 250,
+      "unit": "ms"
+    }
+  ]
+}

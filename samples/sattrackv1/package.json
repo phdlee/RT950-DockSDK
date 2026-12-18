@@ -1,0 +1,34 @@
+{
+  "name": "Sat Track v1",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Satellite tracker with satinfo.db frequencies v1",
+  "categories": [
+    "satellite",
+    "gps",
+    "radio"
+  ],
+  "description": "Satellite tracker v1: reads sats.tle and the new satinfo.db radio channels from disk0 (SAT module v3). Shows az/el/range, next pass, uplink/downlink with Doppler, and tunes the downlink. Upload both files from the Manager Satellites page (With frequencies).",
+  "kind": "app",
+  "perms": [
+    "gps",
+    "radio"
+  ],
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#1A4060",
+  "components": [
+    {
+      "kind": "app",
+      "bin": "build/main.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "Sat Track v1",
+      "comp": 0,
+      "id": 0,
+      "menu": true
+    }
+  ]
+}

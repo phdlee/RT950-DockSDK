@@ -1,0 +1,109 @@
+[
+ {
+  "install": "build/hello.cpk"
+ },
+ {
+  "hold": "LEFT",
+  "seconds": 2.5
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "press": "DOWN"
+ },
+ {
+  "screenshot": "build/shots/apps.png"
+ },
+ {
+  "press": "HASH"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "screenshot": "build/shots/details.png"
+ },
+ {
+  "press": "1"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "press": "DOWN"
+ },
+ {
+  "press": "RIGHT"
+ },
+ {
+  "press": "DOWN"
+ },
+ {
+  "press": "RIGHT"
+ },
+ {
+  "press": "DOWN"
+ },
+ {
+  "press": "LEFT"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "screenshot": "build/shots/appset.png"
+ },
+ {
+  "expect_spi": {
+   "addr": "pkg:Hello+cfg",
+   "hex": "4356414c20000100"
+  }
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "run": "Hello",
+  "entry": 0,
+  "seconds": 2
+ },
+ {
+  "expect_log": "hello entry=0 level=6"
+ },
+ {
+  "screenshot": "build/shots/hello_after.png"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "install": "build/hello.cpk"
+ },
+ {
+  "run": "Hello",
+  "entry": 0,
+  "seconds": 2
+ },
+ {
+  "expect_log": "hello entry=0 level=6"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "install": "build/hello.cpk",
+  "keep": false
+ },
+ {
+  "run": "Hello",
+  "entry": 0,
+  "seconds": 2
+ },
+ {
+  "expect_log": "hello entry=0 level=5"
+ }
+]

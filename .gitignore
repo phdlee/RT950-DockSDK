@@ -1,0 +1,6 @@
+build/
+__pycache__/
+*.cecpatch
+/sdk/toolchain.mk
+/dock.json
+/.made_by_mksdk

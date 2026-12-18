@@ -1,0 +1,55 @@
+[
+ {
+  "install": "build/beacon.cpk"
+ },
+ {
+  "activate": "Beacon Watch",
+  "seconds": 1
+ },
+ {
+  "expect_log": "beacon on"
+ },
+ {
+  "expect_pkg": {
+   "name": "Beacon Watch",
+   "active": true
+  }
+ },
+ {
+  "wait": 1.0
+ },
+ {
+  "expect_pixel": {
+   "x": 120,
+   "y": 1,
+   "rgb": "#00FC78"
+  }
+ },
+ {
+  "wait_log": "beacon blocks=\\d+",
+  "timeout": 8
+ },
+ {
+  "hold": "9",
+  "seconds": 1.5
+ },
+ {
+  "expect_log": "beacon hotkey"
+ },
+ {
+  "activate": "Beacon Watch",
+  "seconds": 1
+ },
+ {
+  "expect_log": "beacon off"
+ },
+ {
+  "expect_pkg": {
+   "name": "Beacon Watch",
+   "active": false
+  }
+ },
+ {
+  "expect_stack_free_min": 1024
+ }
+]

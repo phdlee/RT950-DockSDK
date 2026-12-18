@@ -1,0 +1,84 @@
+[
+ {
+  "install": "../hello/build/hello.cpk"
+ },
+ {
+  "install": "build/keypadkbd.cpk"
+ },
+ {
+  "activate": "Grid Keyboard",
+  "seconds": 1
+ },
+ {
+  "expect_log": "kbd on"
+ },
+ {
+  "run": "Hello",
+  "entry": 2,
+  "seconds": 2
+ },
+ {
+  "press": "MENU"
+ },
+ {
+  "expect_log": "kbd begin"
+ },
+ {
+  "screenshot": "build/shots/grid.png"
+ },
+ {
+  "press": "STAR",
+  "times": 3
+ },
+ {
+  "press": "RIGHT",
+  "times": 2
+ },
+ {
+  "press": "MENU"
+ },
+ {
+  "press": "DOWN"
+ },
+ {
+  "press": "MENU"
+ },
+ {
+  "press": "HASH"
+ },
+ {
+  "expect_log": "kbd done CM"
+ },
+ {
+  "expect_log": "text ok: CM"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "off": "input"
+ },
+ {
+  "run": "Hello",
+  "entry": 2,
+  "seconds": 2
+ },
+ {
+  "press": "MENU"
+ },
+ {
+  "expect_no_log": "kbd begin"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "expect_log": "text cancel"
+ },
+ {
+  "expect_stack_free_min": 1024
+ }
+]

@@ -1,0 +1,61 @@
+[
+ {
+  "install": "build/hfdecsvc.cpk"
+ },
+ {
+  "run": "HF Decoders",
+  "entry": 1,
+  "seconds": 2
+ },
+ {
+  "expect_log": "hfdecsvc: start 0 mode 1"
+ },
+ {
+  "tool": "set_rf_signal",
+  "args": {
+   "chip": 1,
+   "on": true,
+   "dbm": -70,
+   "freq_mhz": 18.1
+  }
+ },
+ {
+  "tool": "audio_set_rx",
+  "args": {
+   "wav": "testdata/rtty.wav",
+   "loop": false
+  }
+ },
+ {
+  "wait_log": "hfdecsvc: all .*CQ CQ DE HL1ABC HL1ABC 73 TEST 1234 THE QUICK BROWN FOX",
+  "timeout": 30
+ },
+ {
+  "wait": 1
+ },
+ {
+  "screenshot": "build/shots/rtty.png"
+ },
+ {
+  "tool": "audio_set_rx",
+  "args": {
+   "wav": ""
+  }
+ },
+ {
+  "tool": "set_rf_signal",
+  "args": {
+   "chip": 1,
+   "on": false
+  }
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "expect_log": "hfdec: stop"
+ },
+ {
+  "expect_stack_free_min": 512
+ }
+]

@@ -1,0 +1,8 @@
+{
+ "assets": [
+  { "name": "T18", "type": "font", "ttf": "fonts/JetBrainsMono-Medium.ttf", "height": 18, "range": ["0x20-0x7E"], "chars": "·" },
+  { "name": "T22", "type": "font", "ttf": "fonts/JetBrainsMono-Bold.ttf",   "height": 22, "range": ["0x20-0x7E"], "chars": "·" },
+  { "name": "D30", "type": "font", "ttf": "fonts/JetBrainsMono-Bold.ttf",   "height": 30, "range": ["0x20-0x20", "0x2D-0x3A"], "tabular": true },
+  { "name": "D48", "type": "font", "ttf": "fonts/JetBrainsMono-Bold.ttf",   "height": 48, "range": ["0x20-0x20", "0x2D-0x3A"], "tabular": true }
+ ]
+}

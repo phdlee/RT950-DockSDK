@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "cec-dock": {
+      "command": "python",
+      "args": ["-u", "${workspaceFolder}/MCP/dock_mcp.py"],
+      "env": {
+        "DOCK_WORKSPACE": "${workspaceFolder}",
+        "DOCK_KIT": "${workspaceFolder}"
+      }
+    }
+  }
+}

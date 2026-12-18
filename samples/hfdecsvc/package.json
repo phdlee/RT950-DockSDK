@@ -1,0 +1,29 @@
+{
+  "name": "HF Decoders",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "CW, RTTY, WEFAX and time stations with the Dock's hfdec service",
+  "categories": [
+    "digital"
+  ],
+  "description": "Sample of the hfdec module (Dock 2026-11-28): one menu entry per decoder. The receiver is tuned to 18.100 MHz (USB audio through radio->rx_tune RX_DSB); the Dock takes the audio in its interrupt and decodes; the app shows the text, the WEFAX picture (drawn by the Dock) or the station's clock. EXIT leaves.",
+  "kind": "app",
+  "perms": [
+    "radio"
+  ],
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#206040",
+  "components": [
+    {
+      "kind": "app",
+      "bin": "build/main.bin"
+    }
+  ],
+  "entries": [
+    { "name": "CW Decoder", "comp": 0, "id": 0, "menu": true },
+    { "name": "RTTY Decoder", "comp": 0, "id": 1, "menu": true },
+    { "name": "WEFAX", "comp": 0, "id": 2, "menu": true },
+    { "name": "Time Signal", "comp": 0, "id": 3, "menu": true }
+  ]
+}

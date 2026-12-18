@@ -1,0 +1,60 @@
+[
+ {
+  "install": "build/swdb.cpk"
+ },
+ {
+  "disk0": {
+   "file": "testdata/swlist.db",
+   "name": "swlist.db",
+   "type": 6
+  }
+ },
+ {
+  "expect_pkg": {
+   "name": "SW DB",
+   "entries": 1,
+   "kind": "app"
+  }
+ },
+ {
+  "run": "SW DB",
+  "seconds": 1.2
+ },
+ {
+  "expect_running": true
+ },
+ {
+  "wait_log": "swdb: disk0 6 stations",
+  "timeout": 3
+ },
+ {
+  "screenshot": "build/shots/swdb.png"
+ },
+ {
+  "press": "DOWN",
+  "gap": 0.3
+ },
+ {
+  "expect_log": "swdb: sel 7345 Sample Seoul"
+ },
+ {
+  "press": "1",
+  "gap": 0.5
+ },
+ {
+  "expect_log": "swdb: bcast 7345 Sample Seoul"
+ },
+ {
+  "screenshot": "build/shots/swdb_sel.png"
+ },
+ {
+  "press": "EXIT",
+  "gap": 0.5
+ },
+ {
+  "expect_running": false
+ },
+ {
+  "expect_stack_free_min": 1024
+ }
+]

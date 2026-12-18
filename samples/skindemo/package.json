@@ -1,0 +1,44 @@
+{
+  "name": "Amber Skin",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Dock sample: a skin with its own main menu and a screen 51",
+  "categories": [
+    "skin"
+  ],
+  "description": "Sample skin pack in amber colours: shows how a skin restyles the main screen, replaces the Dock's main menu with its own menu app and adds a screen of its own (screen 51).",
+  "kind": "skin",
+  "icon": "icon.txt",
+  "icon_fg": "#FFB000",
+  "icon_bg": "#281800",
+  "components": [
+    {
+      "kind": "skin",
+      "bin": "build/face.bin"
+    },
+    {
+      "kind": "app",
+      "bin": "build/menu.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "Amber Skin",
+      "comp": 0,
+      "id": 0,
+      "menu": "advanced"
+    },
+    {
+      "name": "Amber Menu",
+      "comp": 1,
+      "id": 0,
+      "screen": "launcher"
+    },
+    {
+      "name": "About",
+      "comp": 1,
+      "id": 1,
+      "screen": 51
+    }
+  ]
+}

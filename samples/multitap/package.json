@@ -1,0 +1,41 @@
+{
+  "name": "Multitap",
+  "version": "1.1",
+  "author": "KD8CEC",
+  "desc": "Popup sample: radio keypad text entry over any screen",
+  "categories": [
+    "input",
+    "utility"
+  ],
+  "description": "Pop-up text entry with the radio keypad like an old phone: 2 = ABC ... 9 = WXYZ, 1 punctuation, 0 space. Opens over any screen from its icon or by holding # on the main screen (a quick note), and any app can ask it for text.",
+  "kind": "popup",
+  "data_kb": 4,
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#7A3EB0",
+  "components": [
+    {
+      "kind": "popup",
+      "bin": "build/popup.bin"
+    },
+    {
+      "kind": "app",
+      "bin": "build/caller.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "Note",
+      "comp": 0,
+      "id": 0,
+      "menu": true,
+      "hotkey": "#"
+    },
+    {
+      "name": "Caller",
+      "comp": 1,
+      "id": 0,
+      "menu": false
+    }
+  ]
+}

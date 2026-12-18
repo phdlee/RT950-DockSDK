@@ -1,0 +1,61 @@
+[
+ {
+  "install": "build/hfdecsvc.cpk"
+ },
+ {
+  "run": "HF Decoders",
+  "entry": 2,
+  "seconds": 2
+ },
+ {
+  "expect_log": "hfdecsvc: start 0 mode 2"
+ },
+ {
+  "tool": "set_rf_signal",
+  "args": {
+   "chip": 1,
+   "on": true,
+   "dbm": -70,
+   "freq_mhz": 18.1
+  }
+ },
+ {
+  "tool": "audio_set_rx",
+  "args": {
+   "wav": "testdata/wefax.wav",
+   "loop": false
+  }
+ },
+ {
+  "wait_log": "hfdecsvc: st sync 1 .* rows ([4-9]|[1-9][0-9]) ",
+  "timeout": 45
+ },
+ {
+  "wait": 1
+ },
+ {
+  "screenshot": "build/shots/wefax.png"
+ },
+ {
+  "tool": "audio_set_rx",
+  "args": {
+   "wav": ""
+  }
+ },
+ {
+  "tool": "set_rf_signal",
+  "args": {
+   "chip": 1,
+   "on": false
+  }
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "expect_log": "hfdec: stop"
+ },
+ {
+  "expect_stack_free_min": 512
+ }
+]

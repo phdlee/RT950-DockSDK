@@ -1,0 +1,133 @@
+{
+  "name": "Digital",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "FT8 / FT4 / WSPR waterfall, decode and QSO",
+  "categories": [
+    "digital",
+    "radio"
+  ],
+  "description": "FT8, FT4 and WSPR on the radio: tunes the receiver in DSB, shows a waterfall and the decoded messages, and runs FT8 / FT4 contacts (CQ, reply, report, 73) with automatic sequencing. Needs an HF / 6 m antenna setup and correct UTC time (GPS).",
+  "kind": "app",
+  "perms": [
+    "tx",
+    "gps"
+  ],
+  "data_kb": 4,
+  "icon": "icon_ft8.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#7030A0",
+  "components": [
+    {
+      "kind": "app",
+      "bin": "build/main.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "FT8",
+      "comp": 0,
+      "id": 0,
+      "menu": true
+    },
+    {
+      "name": "FT4",
+      "comp": 0,
+      "id": 1,
+      "menu": true,
+      "icon": "icon_ft4.txt",
+      "icon_bg": "#A03070"
+    },
+    {
+      "name": "WSPR",
+      "comp": 0,
+      "id": 2,
+      "menu": true,
+      "icon": "icon_wspr.txt",
+      "icon_bg": "#306070"
+    }
+  ],
+  "settings": [
+    {
+      "key": "call",
+      "label": "Call sign",
+      "type": "text",
+      "size": 12,
+      "default": ""
+    },
+    {
+      "key": "grid",
+      "label": "Grid",
+      "type": "text",
+      "size": 6,
+      "default": ""
+    },
+    {
+      "key": "ft8_dial",
+      "label": "FT8 dial",
+      "type": "freq",
+      "min": 1000000,
+      "max": 60000000,
+      "default": 1810000,
+      "step": 100
+    },
+    {
+      "key": "ft4_dial",
+      "label": "FT4 dial",
+      "type": "freq",
+      "min": 1000000,
+      "max": 60000000,
+      "default": 1810400,
+      "step": 100
+    },
+    {
+      "key": "wspr_dial",
+      "label": "WSPR dial",
+      "type": "freq",
+      "min": 1000000,
+      "max": 60000000,
+      "default": 1810460,
+      "step": 10
+    },
+    {
+      "key": "audio",
+      "label": "TX audio",
+      "type": "int",
+      "min": 200,
+      "max": 2800,
+      "default": 1500,
+      "step": 50,
+      "unit": "Hz"
+    },
+    {
+      "key": "hold",
+      "label": "Hold TX Hz",
+      "type": "bool",
+      "default": 0
+    },
+    {
+      "key": "auto",
+      "label": "Auto seq",
+      "type": "bool",
+      "default": 1
+    },
+    {
+      "key": "retries",
+      "label": "Retries",
+      "type": "int",
+      "min": 1,
+      "max": 9,
+      "default": 4
+    },
+    {
+      "key": "side",
+      "label": "Sync key",
+      "type": "enum",
+      "options": [
+        "SIDE A",
+        "SIDE B"
+      ],
+      "default": 1
+    }
+  ]
+}

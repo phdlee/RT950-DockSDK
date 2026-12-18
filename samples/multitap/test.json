@@ -1,0 +1,135 @@
+[
+ {
+  "install": "build/multitap.cpk"
+ },
+ {
+  "run": "Multitap",
+  "entry": 0,
+  "seconds": 2
+ },
+ {
+  "expect_log": "multitap: open standalone ''"
+ },
+ {
+  "press": "4",
+  "times": 2,
+  "gap": 0.25
+ },
+ {
+  "wait": 1.3
+ },
+ {
+  "press": "3",
+  "times": 2,
+  "gap": 0.25
+ },
+ {
+  "wait": 1.3
+ },
+ {
+  "press": "5",
+  "times": 3,
+  "gap": 0.25
+ },
+ {
+  "wait": 1.3
+ },
+ {
+  "press": "5",
+  "times": 3,
+  "gap": 0.25
+ },
+ {
+  "wait": 1.3
+ },
+ {
+  "press": "6",
+  "times": 3,
+  "gap": 0.25
+ },
+ {
+  "wait": 0.3
+ },
+ {
+  "screenshot": "build/shots/note.png"
+ },
+ {
+  "press": "MENU"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "expect_log": "multitap: done 'HELLO'"
+ },
+ {
+  "expect_running": false
+ },
+ {
+  "hold": "HASH",
+  "seconds": 1.5
+ },
+ {
+  "wait": 1
+ },
+ {
+  "expect_log": "multitap: open standalone 'HELLO'"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "expect_log": "multitap: cancel"
+ },
+ {
+  "run": "Multitap",
+  "entry": 1,
+  "seconds": 2
+ },
+ {
+  "press": "MENU"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "expect_log": "multitap: open for an app 'CQ'"
+ },
+ {
+  "expect_log": "caller: popup 0"
+ },
+ {
+  "press": "HASH"
+ },
+ {
+  "press": "2",
+  "times": 1
+ },
+ {
+  "wait": 1.3
+ },
+ {
+  "screenshot": "build/shots/caller.png"
+ },
+ {
+  "press": "MENU"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "expect_log": "caller: got 'CQa' ok=1"
+ },
+ {
+  "expect_running": true
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "wait": 1
+ }
+]

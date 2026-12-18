@@ -1,0 +1,865 @@
+/*
+ * cec_app.h - CEC App Store ABI for the RT-950 Pro running CECRT950ProNew (host API version 4).
+ *
+ * The SAME file is compiled into the host firmware (CECRT950ProNew/src/app/cec_app.h) and into every app.
+ * Rules: never reorder or remove anything in cec_api_t / cec_app_header_t; only append at the end and raise
+ * CEC_API_VERSION. An app declares the lowest API version it needs (header api_ver); the host refuses newer ones.
+ *
+ * How an app runs
+ *   - Stored in the app pool of the 4 MB SPI NOR (CAPP_POOL*: four gaps of the stock image, 444 KB), packed in 4 KB
+ *     sectors: [image][own data area of data_kb KB]. Any size up to CAPP_EXEC_SIZE; as many apps as fit.
+ *     Installed by CECProg (App Store tab), sdk/tools/capinstall.py or the emulator MCP tool app_install.
+ *   - Started from the App Store screen: the host copies the image to internal flash 0x080D0000 (bank 2, executed
+ *     in place, copy skipped when the same image is already there) and calls header.start(api).
+ *   - start() returns the app's callbacks; the host then calls key() for every key event and tick() from its main
+ *     loop (several hundred times a second), until the app calls api->quit() or the user holds EXIT (forced).
+ *     Then exit() is called and the host cleans up everything the app started (receiver, Si4732, audio, TX).
+ *   - The host keeps running underneath: GPS, CAT, battery. Never block for long in key()/tick() (< 50 ms).
+ *   - RAM: CAPP_RAM_BASE..+CAPP_RAM_SIZE (30 KB) for .data/.bss; the stack is the host's (keep locals < 2 KB).
+ *     With CAPP_F_XRAM and the 224 KB SRAM mode, api->xram gives 128 KB more.
+ *   - Screen 240 x 320 RGB565; y = 0..27 is the status bar (api->status_bar() redraws it).
+ */
+#ifndef CEC_APP_H
+#define CEC_APP_H
+#include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdarg.h>
+
+#define CEC_API_VERSION   17u
+
+/* ---- memory map ---- */
+#define CAPP_MAGIC        0x50504143u     /* "CAPP" */
+#define CAPP_HDR_VER      1u
+#define CAPP_HDR_SIZE     0x200u
+#define CAPP_EXEC_BASE    0x080D0000u     /* internal flash bank 2: apps are linked here */
+#define CAPP_EXEC_SIZE    0x1B000u        /* 108 KB for a normal app (it was 96 KB: the old 12 KB skin slot joined it) */
+/* The 128 KB execution area 0x080D0000-0x080EFFFF holds all four kinds at the same time:
+ *   normal app   0x080D0000  96 KB   (runs on demand, RAM = the LCD canvas tail)
+ *   skin (face)  0x080F0800  48 KB   (resident: draws the main screen and other host screens; moved here from 0x080E8000 / 12 KB when Ferrite's screens as a skin needed more)
+ *   service      0x080EB000   8 KB   (API 7, resident: background task with a tray mark, e.g. the voice recorder)
+ *   audio app    0x080ED000  12 KB   (resident: processes the receiver audio)                          */
+#define CAPP_SERVICE_BASE 0x080EB000u
+#define CAPP_SERVICE_SIZE 0x2000u         /* 8 KB */
+#define CAPP_SKIN_BASE    0x080F0800u     /* above the audio slot: 0x080F0000 keeps the OEM variant marker word, its 2 KB page is never touched (iflash.c) */
+#define CAPP_SKIN_SIZE    0xC000u         /* 48 KB (was 12 KB at 0x080E8000): 0x080F0800 - 0x080FC7FF; 0x080FC800 - 0x080FFFFF stay free */
+#define CAPP_AUDIO_BASE   0x080ED000u
+#define CAPP_AUDIO_SIZE   0x3000u         /* 12 KB */
+/* resident RAM: SRAM above the host stack (OEM stack top 0x200161C0, this firmware 0x20016600) up to 0x20017FFF */
+#define CAPP_SKIN_RAM     0x20016600u
+#define CAPP_SKIN_RAM_SIZE  0x0C00u       /* 3 KB (the host stack ends at 0x20016600) */
+#define CAPP_AUDIO_RAM    0x20017200u
+#define CAPP_AUDIO_RAM_SIZE 0x0600u       /* 1.5 KB (API 7; was 3 KB, the audio apps use < 200 B) */
+#define CAPP_SERVICE_RAM  0x20017800u
+#define CAPP_SERVICE_RAM_SIZE 0x0600u     /* 1.5 KB (API 7) */
+/* app kinds (header field kind, app.json "type") */
+enum { CAPP_KIND_APP = 0, CAPP_KIND_SKIN = 1, CAPP_KIND_AUDIO = 2, CAPP_KIND_SERVICE = 3 };
+#define CAPP_RAM_BASE     0x20001E00u     /* app .data/.bss (the host's LCD canvas tail, lent while an app runs) */
+#define CAPP_RAM_SIZE     0x7800u         /* 30 KB */
+#define CAPP_SECTOR       0x1000u         /* pool allocation unit (SPI erase sector) */
+/* SPI NOR app pool: 4 regions (an app never spans two), 444 KB. Entry = image (4 KB aligned) + data area (data_kb KB). */
+#define CAPP_POOL_N       4
+#define CAPP_POOL0_ADDR   0x0C0000u
+#define CAPP_POOL1_ADDR   0x1E0000u
+#define CAPP_POOL2_ADDR   0x2D0000u
+#define CAPP_POOL3_ADDR   0x070000u
+#define CAPP_POOL0_SIZE   0x20000u
+#define CAPP_POOL1_SIZE   0x20000u
+#define CAPP_POOL2_SIZE   0x20000u
+#define CAPP_POOL3_SIZE   0xF000u         /* 0x07F000 = app store configuration (shortcuts + main menu) */
+/* RESERVED flash (1372 KB, 16 regions): every other sector that is blank in the stock image and not used by OEM or
+ * CECRT950ProNew data. Apps do NOT use it - it is only calculated and held back for future firmware features
+ * (reported over CAT 0x2108, listed in APPSTORE_RULES.md). Sectors 0x300000 (bootloader staging header) and
+ * 0x3FF000 stay out. */
+#define CAPP_RESERVE_N    16
+#define CAPP_RESERVE_TABLE {     {0x014000u, 0x0D000u}, {0x022000u, 0x0E000u}, {0x038000u, 0x08000u}, {0x083000u, 0x0C000u},     {0x0B6000u, 0x0A000u}, {0x1D5000u, 0x0B000u}, {0x2CB000u, 0x05000u}, {0x2F4000u, 0x0C000u},     {0x301000u, 0x1F000u}, {0x320000u, 0x20000u}, {0x340000u, 0x20000u}, {0x360000u, 0x20000u},     {0x380000u, 0x20000u}, {0x3A0000u, 0x20000u}, {0x3C0000u, 0x20000u}, {0x3E0000u, 0x1F000u} }
+#define CAPP_CFG_ADDR     0x07F000u
+#define CAPP_MAX_APPS     64
+#define CAPP_DATA_KB_MAX  64
+
+/* header flags: what the app uses (shown in the store; F_XRAM is required to start) */
+#define CAPP_F_XRAM       0x0001u         /* needs the 224 KB SRAM mode (api->xram) */
+#define CAPP_F_TX         0x0002u         /* transmits */
+#define CAPP_F_SI4732     0x0004u         /* broadcast receiver */
+#define CAPP_F_AUDIO_IN   0x0008u
+#define CAPP_F_GPS        0x0010u
+#define CAPP_F_BT         0x0020u         /* uses the Bluetooth UART (CAT on Bluetooth is off while it runs) */
+#define CAPP_F_UART       0x0040u         /* API 2: opens a serial port with uart_open (programming cable / Bluetooth) */
+#define CAPP_F_RADIOCTL   0x0400u         /* API 9: changes the radio's VFO / selection (vfo_set, vfo_select) */
+#define CAPP_F_CHWRITE    0x0800u         /* API 9: writes or deletes memory channels (ch_write, ch_delete) */
+#define CAPP_F_SHORTCUT   0x0100u         /* default: put a shortcut in the radio's EXTRA menu when installed */
+#define CAPP_F_LZ4        0x0200u         /* API 5: the stored image is LZ4 packed (header + LZ4 block of the rest); the host unpacks it
+                                             into the execution slot at start. Set by mkcap (default on); image_size = stored size */
+/* app roles (header role, API 5): an app that takes over a part of the radio's own UI. Installing a new app with the same role
+   replaces the old one (the host keeps one per role). 0 = ordinary app */
+enum { CAPP_ROLE_NONE = 0, CAPP_ROLE_MAIN = 1, CAPP_ROLE_RADIO = 2, CAPP_ROLE_RECORDER = 3 };   /* 3 (API 7): the voice recorder service + its screen app */
+
+#ifndef CEC_HOST       /* the host firmware has these under its own names */
+/* ---- colours (RGB565) and fonts ---- */
+#define C_BLACK   0x0000u
+#define C_WHITE   0xFFFFu
+#define C_BAR     0x2965u
+#define C_SEL     0x3377u
+#define C_YELLOW  0xFFE0u
+#define C_RED     0xF800u
+#define C_GREEN   0x07E0u
+#define C_BLUE    0x059Bu
+#define C_CYAN    0x07FFu
+#define C_ORANGE  0xFC00u
+#define C_GRAY    0x73AEu
+#define C_DKGRAY  0x4208u
+#define RGB565(r, g, b) ((uint16_t)((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | ((b) >> 3)))
+#define FONT12  0x0C          /* 6 x 12 */
+#define FONT16  0x10          /* 8 x 16 */
+#define FONT24  0x18          /* 13 x 24 */
+
+/* ---- keys (key codes and event types given to key()) ---- */
+enum {
+    K_SIDE_A = 0x00, K_SIDE_B = 0x01, K_VM = 0x02, K_AB = 0x03, K_LEFT = 0x04, K_RIGHT = 0x05,
+    K_MENU = 0x06, K_UP = 0x07, K_DOWN = 0x08, K_EXIT = 0x09, K_1 = 0x0A, K_2 = 0x0B, K_3 = 0x0C,
+    K_STAR = 0x0D, K_4 = 0x0E, K_5 = 0x0F, K_6 = 0x10, K_0 = 0x11, K_7 = 0x12, K_8 = 0x13,
+    K_9 = 0x14, K_HASH = 0x15, K_PTT = 0x30,            /* K_PTT: either PTT key (press / release) */
+    K_ENC_CW = 0x40, K_ENC_CCW = 0x41,
+};
+#define EV_PRESS   0x10       /* short press (delivered at release, like the host UI) */
+#define EV_REPEAT  0x20       /* UP/DOWN/LEFT/RIGHT held */
+#define EV_LONG    0x40       /* long press (EXIT long = forced quit, not delivered) */
+#define EV_RELEASE 0x80
+#define EV_ENC     0x01       /* encoder step: key = K_ENC_CW / K_ENC_CCW */
+
+/* ---- radio constants ---- */
+enum { RX_FM = 0, RX_AM = 1, RX_DSB = 2, RX_CW = 3 };              /* api->rx_tune demodulator */
+enum { SI_FM = 0, SI_AM = 1, SI_LSB = 2, SI_USB = 3, SI_CW = 4 };  /* api->si_* mode */
+enum { PWR_HIGH = 0, PWR_MID = 1, PWR_LOW = 2 };
+#endif
+
+
+typedef struct {
+    bool fix, time_valid;
+    int32_t lat, lon;          /* 1e-6 degrees */
+    int32_t alt_m;
+    uint16_t speed_kn10, course;
+    uint8_t hh, mm, ss, day, mon, year, sats;
+    uint16_t msec;
+} cec_gps_t;
+
+/* ---- API version 2 types ---- */
+/* one satellite in view (NMEA GSV) */
+/* SW station list entry (api->sw_station, API 5) */
+typedef struct {
+    uint16_t start, end;             /* schedule, UTC hhmm */
+    uint8_t on_air, pad;             /* on air now (UTC + weekday of the radio's clock) */
+    char name[23];
+    char lang[13];
+} cec_sw_info_t;
+typedef struct {
+    uint8_t prn;                     /* NMEA satellite id */
+    uint8_t elev;                    /* elevation 0..90 degrees */
+    uint16_t azim;                   /* azimuth 0..359 degrees */
+    uint8_t snr;                     /* C/N0 dB-Hz, 0 = not tracked */
+    uint8_t used;                    /* 1 = used in the position fix (GSA) */
+    char sys;                        /* 'P' GPS, 'L' GLONASS, 'A' Galileo, 'B' BeiDou, 'Q' QZSS */
+    uint8_t reserved;
+} cec_gps_sat_t;
+/* fix quality (NMEA GSA / GGA) */
+typedef struct {
+    uint8_t fix_mode;                /* 1 no fix, 2 = 2D, 3 = 3D, 0 = the module sends no GSA */
+    uint8_t sats_used, sats_view;    /* GGA satellites used, satellites in the GSV table */
+    uint8_t nused;                   /* entries in used_prn */
+    uint16_t pdop, hdop, vdop;       /* x 100 (125 = 1.25), 0 = unknown */
+    uint8_t used_prn[16];            /* PRNs of the fix */
+    uint32_t nmea_lines;             /* sentences received since GPS power on */
+} cec_gps_info_t;
+/* ---- API version 3 types ---- */
+#ifndef CEC_HOST
+enum { FTX_FT8 = 0, FTX_FT4 = 1 };
+#endif
+typedef struct { char text[36]; int8_t snr; int8_t dt10; uint16_t freq; int16_t score; } cec_ftx_line_t;   /* = host ftx_line_t */
+typedef struct { char text[24]; int8_t snr; int8_t dt10; uint16_t freq; } cec_wspr_line_t;                 /* = host wspr_line_t */
+typedef struct { uint8_t hh, mm, ss, day, mon, year; uint16_t ms; uint32_t ms_of_day; } cec_utc_t;
+enum { RXD_NORMAL = 0, RXD_LOW = 1, RXD_OFF = 2 };
+
+/* skins (face apps): one draw event per part of a host screen. The host calls draw() instead of drawing the part
+   itself; face->classic(e) draws the built-in OEM look of the same part.
+   API 4: one skin can draw several host screens. The event carries the screen number (FACE_SCR_*); the skin declares
+   the screens it draws (CEC_SKIN_SCREENS); the host draws the other screens itself (classic look). */
+enum {
+    FACE_SCR_MAIN = 0,   /* main (VFO) screen */
+    FACE_SCR_RADIO = 1,  /* broadcast receiver (Si4732: FM / AM LW MW SW / SSB / CW) */
+    FACE_SCR_N
+};
+#define FACE_SCR_BIT(n)  (1u << (n))
+enum {
+    FACE_ALL = 0,        /* whole screen. Main: then the parts follow as separate events (status, vfo x3, bottom).
+                            Radio: y 28..319 (status bar is a separate event) */
+    FACE_STATUS = 1,     /* status bar y 0..27 (battery, GPS time, icons) */
+    FACE_BATTERY = 2,    /* battery icon only (own canvas) */
+    FACE_LOCK = 3,       /* key lock icon in the bottom bar */
+    FACE_BOTTOM = 4,     /* bottom bar y 294..319 */
+    FACE_VFO = 5,        /* VFO block vfo (flags + panel + meter) */
+    FACE_FLAGS = 6,      /* VFO flag row (power, tones, narrow, shift ...) */
+    FACE_PANEL = 7,      /* VFO frequency / name panel */
+    FACE_METER = 8,      /* RSSI / TX bar: kind 0 RSSI, 1 TX, 2 = RSSI level change; level 0..10; full */
+    FACE_PLUS = 9,       /* "+NN" over S9 next to the meter: level = NN (0 = clear) */
+    FACE_PANELS = 10,    /* the three VFO blocks (after a repeat / scan) */
+    FACE_REPEAT = 11,    /* cross band repeat screen: vfo = source */
+    FACE_N,
+    /* broadcast receiver screen (FACE_SCR_RADIO); FACE_ALL / FACE_STATUS / FACE_LOCK / FACE_BOTTOM also come here */
+    FACE_R_FRAME = 16,   /* frequency + name + parameter row (band, mode, memory mode changed) */
+    FACE_R_FREQ = 17,    /* frequency (tuned, seek done, entry finished / cancelled) */
+    FACE_R_NAME = 18,    /* memory name / SW station bar */
+    FACE_R_PARAMS = 19,  /* STEP / BW / LNA / BFO row: kind = selected item (0 none, 1 STEP, 2 BW, 3 LNA, 4 BFO) */
+    FACE_R_METER = 20,   /* signal: level = meter level (0..9 S, 10.. = S9+10 dB ...), full = level changed
+                            (sent every ~180 ms with fresh RSSI / SNR; classic redraws only when full) */
+    FACE_R_ENTRY = 21,   /* digits being typed: kind 0 frequency, 1 memory number */
+    FACE_R_SEEK = 22,    /* seek started (the frequency follows when it stops) */
+    FACE_R_N
+};
+typedef struct {
+    uint8_t part;        /* FACE_* */
+    uint8_t vfo;         /* 0..2 */
+    uint8_t kind;        /* FACE_METER: 0 RSSI, 1 TX, 2 RSSI update */
+    uint8_t full;        /* FACE_METER: whole bar (else only the level changed) */
+    uint16_t level;
+    uint8_t ui_mode;     /* host UI mode: 0 = main (VFO) screen; on FACE_SCR_MAIN other values = a host screen (menu,
+                            scan ...) uses this part at its classic place - call face->classic(e) when unsure */
+    uint8_t screen;      /* FACE_SCR_* (API 4; was reserved = 0 = main) */
+} cec_face_ev_t;
+typedef struct {
+    uint32_t rx_f10, tx_f10;         /* 10 Hz units */
+    char name[13];                   /* channel name ("" = none) */
+    uint8_t ch_mode;                 /* 1 = memory channel */
+    uint16_t ch;                     /* channel index (0 based) */
+    uint8_t power;                   /* 0 high 1 mid 2 low */
+    uint8_t narrow, mod, dir, rev, enc, scramble;
+    uint8_t rx_tone_type, tx_tone_type;   /* 0 none, 1 CTCSS, 2+ DCS */
+    uint8_t disp;                    /* channel display: 0 name, 1 frequency, 2 number, 3 VFO mode */
+    uint8_t selected;                /* the current VFO (shown highlighted) */
+    uint16_t zone;
+} cec_vfo_info_t;
+typedef struct {
+    uint8_t cur, rx_vfo, tx_vfo;     /* VFO indexes */
+    uint8_t tx, sq_open;             /* transmitting, receiver squelch open */
+    uint8_t rssi_raw, s_level;       /* S-meter: raw and 0..10 bars as the classic meter */
+    uint8_t plus;                    /* dB over S9 (0, 10, 20 ...) */
+    uint8_t dual_watch, single, locked, monitor, scanning;
+    uint8_t batt_level;              /* 0..4 (classic icon) */
+    uint16_t batt_dv;                /* battery 0.1 V */
+    uint8_t bluetooth, vox, aprs, xband, battery_save;
+    uint8_t gps_fix, gps_time, gps_hh, gps_mm;   /* status bar clock (local time) */
+    uint8_t ui_mode;
+} cec_radio_info_t;
+/* broadcast receiver state (face->bcast, API 4) */
+enum { BC_FM = 0, BC_AM = 1, BC_LSB = 2, BC_USB = 3, BC_CW = 4 };
+typedef struct {
+    uint8_t mode;                    /* BC_* */
+    uint8_t am_band;                 /* AM: 0 LW 153-279, 1 MW 520-1710, 2 SW 2300-30000 kHz */
+    uint8_t mem_mode, mem;           /* memory channel mode, memory index 0..14 */
+    uint32_t khz;                    /* frequency in kHz (FM 88000 = 88.00 MHz, 10 kHz steps) */
+    uint16_t step_khz;               /* UP / DOWN step (FM 100; LEFT / RIGHT = 1 kHz fine) */
+    uint16_t mem_bits;               /* memories in use for this mode (bit i = memory i) */
+    char bw[6];                      /* receive bandwidth text: "100K" FM, "10K" AM, "0.5K".."4.0K" SSB */
+    uint8_t bw_idx;                  /* SSB bandwidth index 0..5 */
+    uint8_t lna;                     /* 0 = AGC, n = attenuation n-1 dB */
+    int16_t bfo;                     /* SSB / CW BFO offset Hz */
+    uint8_t rssi, snr;               /* dBuV, dB (Si4732 RSQ status, every ~180 ms) */
+    uint8_t level;                   /* classic meter level: 0..9 = S0..S9, 10.. = S9+10 dB ... */
+    uint8_t cursor;                  /* parameter cursor (key *): 0 none, 1 STEP, 2 BW, 3 LNA, 4 BFO */
+    uint8_t tuned, seeking;          /* receiving (tune complete) / seek running */
+    uint8_t entry_kind, entry_len, entry_need;   /* digits being typed: 0 frequency 1 memory; typed; needed */
+    char entry[8];                   /* the typed digits */
+    char mem_name[13];               /* memory channel name ("" = none) */
+    uint8_t station, on_air;         /* SW list station on this AM frequency (not in memory mode); on air now */
+    uint16_t st_start, st_end;       /* its schedule, UTC hhmm */
+    char st_name[23];
+    char st_lang[13];
+} cec_bcast_info_t;
+
+/* more main screen state (face->main_ex, API 5) that a skin needs to draw every part of the screen itself */
+enum { FACE_UI_MAIN = 0, FACE_UI_SCAN = 3 };      /* cec_face_ev_t.ui_mode / cec_radio_info_t.ui_mode values the classic drawing tells apart */
+typedef struct {
+    uint8_t rpt_spk;                 /* cross band repeat: the speaker plays (the repeat icon in the status bar is hidden) */
+    uint8_t lowband_c;               /* VFO C is the low band (stock "A44A == 0xA5") */
+    uint8_t dtmf_entry;              /* DTMF digits are being typed */
+    uint8_t aprs_vfo;                /* VFO that APRS runs on, 0xFF = none */
+    uint8_t aprs_busy;               /* APRS activity marker in the flag row */
+    uint8_t gps_on;                  /* GPS enabled: the status bar shows the fix icon and the clock */
+    uint8_t zone_or_ch;              /* 1 = the panel shows no zone name */
+    uint8_t cur_vfo;                 /* the VFO selected with A/B (cec_radio_info_t.cur follows the transmitting VFO while sending) */
+    uint8_t reserved[8];
+} cec_main_ex_t;
+
+/* more per-VFO detail (face->vfo_ex, API 5): for skins that show tone / offset / step / squelch */
+typedef struct {
+    uint32_t offset_f10;             /* repeater offset, 10 Hz units (direction: cec_vfo_info_t.dir) */
+    uint32_t rx_tone, tx_tone;       /* CTCSS in 0.1 Hz (type 1), DCS index (type 2+), see cec_vfo_info_t.rx_tone_type */
+    uint32_t step_f10;               /* tuning step, 10 Hz units (1250 = 12.5 kHz) */
+    uint8_t  sql;                    /* squelch level 0..9 */
+    uint8_t  busy_lock, scan_add, pad;
+    uint32_t reserved[2];
+} cec_vfo_ex_t;
+
+/* classic icons for face->icon() */
+enum { FI_VFO_A = 0, FI_VFO_B, FI_VFO_C, FI_VFO_A_SEL, FI_VFO_B_SEL, FI_VFO_C_SEL, FI_BATT0, FI_BATT1, FI_BATT2, FI_BATT3,
+       FI_BATT4, FI_GPS, FI_BT, FI_LOCK, FI_UNLOCK, FI_VOX_ON, FI_VOX_OFF, FI_APRS_ON, FI_APRS_OFF, FI_MON_ON,
+       FI_MON_OFF, FI_PWR_H, FI_PWR_M, FI_PWR_L, FI_N };
+/* API 6 */
+typedef struct { uint8_t b[64] __attribute__((aligned(4))); } cec_g726_t;     /* G.726 codec state (the host checks sizeof(g726_t) <= 64) */
+enum { CEC_TMP_VOICE = 1, CEC_TMP_DATA = 2, CEC_TMP_MUSIC = 3, CEC_TMP_FONT = 4, CEC_TMP_APP = 16 };   /* TEMP file types; 16.. free for apps */
+typedef struct {
+    uint16_t id; uint8_t type, param; uint16_t rate_hz; uint8_t app; uint8_t utc[6];
+    uint32_t size;                   /* bytes an app reads (the original size of a compressed file) */
+    uint8_t sectors; char name[29];
+    uint8_t flags;                   /* CEC_TMP_LZ4 ...; |0x80 = a compressed file that was not finished (size 0) */
+    uint32_t stored;                 /* bytes the file occupies in disk0 (payload); differs from size for compressed files */
+} cec_tmp_info_t;
+enum { CEC_TMP_LZ4 = 1 };            /* file flag: stored LZ4 compressed in 2048 byte chunks, read back as the original (tmp_create_ex) */                                                              /* = host tmp_info_t */
+/* ---- API 9: radio control and events ---- */
+enum { CEC_VF_FREQ = 1, CEC_VF_OFFSET = 2, CEC_VF_DIR = 4, CEC_VF_MOD = 8, CEC_VF_NARROW = 16, CEC_VF_POWER = 32, CEC_VF_STEP = 64,
+       CEC_VF_RX_TONE = 128, CEC_VF_TX_TONE = 256, CEC_VF_CH = 512, CEC_VF_VFOMODE = 1024, CEC_VF_SQL = 2048, CEC_VF_ZONE = 4096 };      /* vfo_set field mask */
+typedef struct {
+    uint32_t rx_f10, tx_f10, offset_f10;   /* 10 Hz units */
+    uint32_t rx_tone, tx_tone;             /* CTCSS in 0.1 Hz (type 1), 0 = none; DCS slots show the code as the host stores it (read only) */
+    uint16_t ch;                           /* channel number of the current zone (ch_mode 1) */
+    uint8_t mod, narrow, power, step, dir; /* mod 0 FM 1 AM; narrow 0/1; power 0 high 1 mid 2 low; step index 0..15 (host table); dir 0 none 1 plus 2 minus */
+    uint8_t ch_mode;                       /* 1 = memory channel, 0 = VFO */
+    uint8_t rx_tone_type, tx_tone_type;    /* 0 none, 1 CTCSS, 2 DCS normal, 3 DCS inverted */
+    uint8_t sql;                           /* squelch level 0..9 (global) */
+    uint8_t cur;                           /* 1 = this slot is the selected one (A/B/C) */
+    uint8_t zone;                          /* zone of this slot */
+    char name[13];
+    uint8_t pad[2];
+} cec_vfo_cfg_t;
+typedef struct {                           /* a memory channel, the host's 32 byte record with decoded frequencies */
+    uint32_t rx_f10, tx_f10;
+    uint16_t rx_tone, tx_tone;             /* raw: CTCSS 0.1 Hz, or DCS index (see r15 bit 7) */
+    uint8_t r12, r13, r14, r15;            /* r14 low nibble power (0 H 1 M 2 L), high nibble scramble; r15: bit 7 DCS, bit 6 narrow, bits 5..4 enc, bit 3 busy lock */
+    uint32_t code;                         /* DCS word */
+    char name[13];
+    uint8_t pad[3];
+} cec_ch_t;
+typedef struct { uint8_t type, a; uint16_t b; uint32_t c; } cec_event_t;
+enum { CEC_EV_NONE = 0,
+       CEC_EV_SQUELCH = 1,     /* a = slot, b = 1 open / 0 closed, c = rssi raw */
+       CEC_EV_TX = 2,          /* a = slot, b = 1 transmission started / 0 ended */
+       CEC_EV_VFO = 3,         /* a = slot, b = CEC_VF_* fields changed (by anyone, also the keys), c = rx_f10 */
+       CEC_EV_SELECT = 4,      /* a = the new selected slot */
+       CEC_EV_LOST = 5,        /* c = events dropped because the queue was full */
+       CEC_EV_APRS_STATION = 6,/* a = index in the heard list (aprs_heard) of a station that was just heard / updated */
+       CEC_EV_APRS_MSG = 7 };  /* a = index of the new message (aprs_msg) */
+/* ---- API 11: sweep and APRS data ---- */
+#define CEC_SWEEP_MAX 256
+typedef struct { uint32_t start_f10, step_f10; uint16_t count, settle_us; uint8_t mod, pad[3]; } cec_sweep_t;   /* mod 0 FM 1 AM; settle_us 0 = 1500 */
+enum { CEC_APRS_ON = 1, CEC_APRS_BUSY = 2, CEC_APRS_GPS_FIX = 4 };
+typedef struct {
+    char call[12]; int32_t lat, lon;       /* 1e-6 degrees when has_pos */
+    char symtab, sym; uint8_t has_pos; char type;   /* type 'P' plain, 'p' compressed, 'E' MIC-E */
+    uint16_t course; uint16_t speed;       /* course 0xFFFF = unknown; speed as the host shows it (km/h) */
+    int16_t alt; uint16_t pad;             /* metres */
+    uint32_t age_s;                        /* seconds since it was heard */
+    char comment[64];
+} cec_aprs_st_t;
+typedef struct { char from[12]; char text[68]; } cec_aprs_msg_t;
+/* ---- API 15: settings tree, system / slot / scan / transmit state, event log, zones (shellapi.c) ---- */
+enum { CEC_CFG_SUB = 0, CEC_CFG_OPT = 1, CEC_CFG_ACT = 2, CEC_CFG_EDIT = 3 };
+typedef struct { char name[24]; uint8_t type, n, cur, icon; char label[24]; } cec_cfg_t;     /* n: children (SUB) or options (OPT); cur / label: the current option of an OPT */
+typedef struct {
+    char version[12], hw[8];
+    uint32_t uptime_s;
+    uint16_t cpu_mhz, battery_dv;
+    uint8_t tx_ready;                /* the current VFO's TX frequency is allowed (band plan / mode) */
+    uint8_t gps_state, gps_used, gps_seen;   /* 0 off, 1 searching, 2 fix */
+    uint8_t clock_gps, bt_on, aprs_on, beacon_on;
+    uint8_t inbox;                   /* unread APRS messages */
+    uint8_t watch;                   /* 0 none, 2 dual watch */
+    uint8_t scan_on, zones;
+    uint16_t channels, pad;
+} cec_sys_t;
+typedef struct {
+    uint8_t squelch, step_idx, power, monitor;
+    uint32_t step_f10;               /* the step in 10 Hz units */
+    uint16_t rssi_raw; uint8_t open, dual;
+    uint32_t activity;               /* bit 0 = the last 1.2 s bucket (squelch was open), bit 1 the one before ... 32 buckets (about 38 s) */
+} cec_slot_t;
+typedef struct { uint8_t scanning, slot; uint16_t hits, skips, pad; uint32_t hit_f10[4]; uint16_t hit_age_s[4]; } cec_scaninfo_t;
+typedef struct { uint8_t keyed, slot, refused, allowed; uint16_t tot_s, left_s; } cec_txinfo_t;   /* refused: why the last PTT was refused: 0 none, 1 out of band, 2 AM / receive only, 3 busy lockout */
+enum { CEC_EVSRC_APRS = 1, CEC_EVSRC_APRSMSG = 2, CEC_EVSRC_SCAN = 3 };
+typedef struct { uint32_t uptime_s, f10; uint8_t src, unread, pad[2]; char who[12], text[24]; } cec_evrec_t;
+typedef struct { uint8_t on, timing, gps_needed, gps_fix, busy, digipeat, tnc_mode, pad; uint16_t interval_s; int32_t next_in_s; uint16_t heard, unread; } cec_aprsinfo_t;   /* API 16: on = APRS mode on; timing = automatic beacons; next_in_s: seconds to the next one (-1 none); tnc_mode: the radio's TNC setting (0..2) */
+
+/* ---- API 17: settings metadata, satellites, waypoints and navigation ---- */
+enum { CEC_CFGF_RESTART = 1, CEC_CFGF_MODAL = 2 };            /* cfg_meta flags: the setter restarts the radio / opens a host dialog over the app */
+typedef struct { uint8_t flags, edit, maxlen, pad; int32_t min, max; char unit[6]; char help[90]; } cec_cfgmeta_t;   /* edit: 0 none (option / submenu / action), 1 number min..max unit, 2 text up to maxlen characters; help may be empty */
+typedef struct { char name[16], l1[70], l2[70]; uint32_t epoch_unix; } cec_sat_t;                 /* a stored satellite: its name and the two TLE lines */
+typedef struct { int32_t lat_e6, lon_e6; int16_t alt_m, pad; } cec_obs_t;                          /* an observer / position: degrees x 1e6, metres */
+typedef struct { int16_t az_d10, el_d10; int32_t range_m, rate_cms; } cec_look_t;                  /* degrees x 10, metres, cm/s (positive: moving away: the downlink shifts down) */
+typedef struct { uint32_t aos, los, tmax; uint8_t max_el, aos_az2, los_az2, pad; } cec_pass_t;      /* unix seconds; max elevation in degrees; azimuth in units of 2 degrees */
+typedef struct { char name[16]; int32_t lat_e6, lon_e6; int16_t alt_m; uint8_t src, pad; } cec_wp_t;  /* a waypoint (64 slots) */
+typedef struct { uint32_t dist_m; uint16_t bearing_d10, pad; } cec_nav_t;                          /* distance, true bearing x 10 */
+/* ---- API 12: system ---- */
+typedef struct {
+    uint16_t batt_dv;          /* battery in 0.1 V (2 cell Li-ion 6.6 .. 8.4 V) */
+    uint8_t  batt_pct;         /* 0..100 as the host's gauge shows it */
+    uint8_t  theme;            /* 0 dark, 1 night, 2 day, 3 cyber */
+    uint16_t cpu_mhz;          /* 120 / 240 */
+    uint16_t flags;            /* bit 0: transmitting, bit 1: GPS on, bit 2: GPS fix, bit 3: Bluetooth on, bit 4: APRS on */
+    uint32_t uptime_s;
+} cec_power_t;
+#define CEC_BG_CANVAS 0x0001u   /* font_text background: blend with what is in the open canvas (text over a card / image); no canvas open = black */
+/* ---- API 8: fonts (CFNT, FONT_SDK.md). The font state lives in the app (16 bytes, opaque); the data stays where it is (asset area / disk0) ---- */
+typedef struct { uint8_t src, height, ascent, gap; uint16_t nrange, nglyph; uint32_t base; uint16_t id, flags; } cec_font_t;
+typedef struct cec_face_api {
+    void (*classic)(const cec_face_ev_t *e);     /* draw the part like the stock firmware */
+    void (*vfo)(int v, cec_vfo_info_t *out);
+    void (*radio)(cec_radio_info_t *out);
+    uint16_t (*panel_bg)(int v);                 /* classic panel colour (selected / not) */
+    void (*mid_digits)(int y, int x, const char *s, uint16_t bg);   /* 8x12 digits (step 10) */
+    void (*icon)(int id, int y, int x, uint16_t bg);   /* FI_*; bg for the 1 bpp ones */
+    void (*canvas_open)(int x0, int x1, int y0, int y1, uint16_t bg);   /* off-screen drawing (no flicker), max 240 x 80 */
+    void (*canvas_flush)(void);
+    /* --- API 4 --- */
+    int  (*screen)(void);                        /* screen on display now: FACE_SCR_*, -1 = another host screen */
+    void (*bcast)(cec_bcast_info_t *out);        /* broadcast receiver state */
+    /* --- API 5 --- */
+    void (*main_ex)(cec_main_ex_t *out);         /* extra main screen state */
+    void (*vfo_ex)(int v, cec_vfo_ex_t *out);    /* per-VFO tone / offset / step / squelch */
+} cec_face_api_t;
+
+/* skin and audio app callbacks (returned by start() like cec_app_cb_t, chosen by the header kind) */
+typedef struct {
+    void (*draw)(const cec_face_ev_t *e);        /* draw one part (never block; < 20 ms) */
+    void (*tick)(void);                          /* idle on a screen the skin draws (clock, animation; face->screen()
+                                                    tells which); keep < 2 ms */
+    void (*exit)(void);
+    uint32_t screens;                            /* API 4: FACE_SCR_BIT()s the skin draws (CEC_SKIN_SCREENS); 0 = main
+                                                    only. Read only from skins with header api_ver >= 4 */
+} cec_skin_cb_t;
+typedef struct {
+    void (*process)(int16_t *x, int n);          /* receiver audio block, 9600 Hz, in place: input (DC removed,
+                                                    12-bit range +-2048) -> output to the speaker DAC. IRQ context:
+                                                    no drawing / SPI / logging; budget ~5 ms per 2048 samples */
+    void (*tick)(void);                          /* main loop (settings, logging) */
+    void (*exit)(void);
+} cec_audio_cb_t;
+
+/* API 7: services (kind CAPP_KIND_SERVICE): resident background tasks - the voice recorder is one. One service runs at a time (chosen in the
+   App Store, started at boot). It may listen to the receiver audio, run a main loop task, take hotkeys, show a mark at the top edge of
+   the screen (the "tray", api->tray_set) and answer commands from normal apps (api->svc_ctl). A fault in it disables it at the next boot. */
+typedef struct {
+    void (*process)(const uint16_t *s, int n);   /* receiver audio, 9600 Hz, raw 12 bit ADC (0..4095, mid ~2048), read only, n = 2048.
+                                                    Interrupt context: no drawing / SPI / TEMP / logging; budget ~5 ms per block. May be NULL */
+    void (*tick)(void);                          /* main loop (flash, TEMP area, settings); keep < 50 ms, flash writes are fine */
+    bool (*key)(uint8_t key, uint8_t ev);        /* hotkeys: EV_LONG and EV_PRESS of K_EXIT on the main / broadcast receiver screens (host
+                                                    default when not consumed). Return true = consumed. May be NULL */
+    uint32_t (*ctl)(uint32_t cmd, uint32_t arg); /* api->svc_ctl of an app, and host events (SVC_EV_*). cmd 0 must return the service id */
+    void (*exit)(void);
+} cec_svc_cb_t;
+enum { SVC_CMD_ID = 0 };                          /* ctl(0, 0): four character service id, e.g. 'RECS' (little endian "RECS") */
+enum { SVC_EV_TMP_LOST = 0xF0000001u,             /* the host took the TEMP area's RAM (FT8 / FT4 / WSPR started): forget the open file */
+       SVC_EV_TX = 0xF0000002u };                 /* a transmission started (arg 1) / ended (arg 0) */
+#define SVC_NONE 0xFFFFFFFFu                      /* api->svc_ctl result: no service is running */
+#define SVC_ID_RECORDER 0x53434552u               /* "RECS": the voice recorder service (basicapp/recsvc), commands in DISK0.md */
+typedef struct {
+    bool active;                                  /* a service is running */
+    uint32_t id;                                  /* its ctl(0) answer */
+    uint16_t tray_color; uint16_t tray_blink_ms;  /* current tray mark (0 = none) */
+    char name[17];
+} cec_svc_info_t;
+
+/* serial ports for uart_open */
+enum { CEC_UART_CABLE = 0,           /* programming cable UART4 (K-plug, external USB-UART), CAT/CPS paused */
+       CEC_UART_BT = 1 };            /* Bluetooth module USART1 (SPP), CAT on Bluetooth paused */
+/* audio counters since power on */
+typedef struct {
+    uint32_t in_blocks;              /* audio_in blocks (AIN 2048 samples) */
+    uint32_t out_halves;             /* audio_out half buffers (256 samples) asked from fill() */
+    uint32_t out_short;              /* ... of them where fill() returned fewer samples (underrun / end) */
+    uint32_t tx_ms;                  /* time keyed by tx_audio_begin (current or last transmission) */
+} cec_audio_stats_t;
+
+/* ---- the host API (function table given to start()) ---- */
+typedef struct cec_api {
+    uint16_t version, size;                      /* CEC_API_VERSION of the host, sizeof(cec_api_t) */
+    /* system */
+    uint32_t (*millis)(void);
+    void (*delay_ms)(uint32_t ms);               /* busy wait - keep short */
+    void (*beep)(uint16_t hz, uint16_t ms);
+    int  (*vsnprintf)(char *buf, size_t n, const char *fmt, va_list ap);   /* newlib-nano, %f supported */
+    void (*quit)(void);                          /* leave the app after the current callback */
+    uint8_t (*battery_pct)(void);
+    void (*backlight_wake)(void);
+    /* display 240 x 320, x = column, y = row */
+    void (*lcd_window)(int x0, int y0, int x1, int y1);       /* exclusive end; then lcd_push pixels row by row */
+    void (*lcd_push)(const uint16_t *px, uint32_t n);
+    void (*lcd_push_color)(uint16_t c, uint32_t n);
+    void (*fill)(int y, int x, int w, int h, uint16_t c);
+    void (*hline)(int y, int x, int w, uint16_t c);
+    void (*vline)(int y, int x, int h, uint16_t c);
+    void (*rect)(int y, int x, int w, int h, uint16_t c);
+    int  (*text)(int y, int x, const char *s, int font, uint16_t bg, uint16_t fg);   /* returns end x */
+    int  (*text_width)(const char *s, int font);
+    int  (*text_c)(int y, const char *s, int font, uint16_t bg, uint16_t fg);        /* centred */
+    void (*bitmap)(int y, int x, int w, int h, const uint8_t *bits, uint16_t bg, uint16_t fg);  /* 1 bpp rows, MSB first */
+    void (*big_digits)(int y, int x, const char *s, uint16_t bg);                     /* "0-9 . -" 19 x 26 */
+    void (*clear)(uint16_t c);
+    void (*status_bar)(void);
+    void (*title)(const char *t, const char *right, uint16_t bg);                     /* y 28..51 */
+    void (*line)(int y, const char *s, int font, uint16_t bg, uint16_t fg);           /* full-width text line */
+    void (*circle)(int cx, int cy, int r, int w, uint16_t c);
+    /* keys */
+    bool (*key_down)(uint8_t key);               /* current state of a key (K_PTT too) */
+    /* storage */
+    bool (*data_read)(uint32_t off, void *buf, uint32_t len);          /* the app's 8 KB, 0xFF when never written */
+    bool (*data_write)(uint32_t off, const void *buf, uint32_t len);   /* read-modify-write, keep it rare */
+    void (*spi_read)(uint32_t addr, void *buf, uint32_t len);          /* any NOR address, read only */
+    /* VHF/UHF/HF receiver (BK4829) */
+    void (*rx_tune)(uint32_t f10, int mode);     /* 10 Hz units, RX_*; speaker on; holds the normal VFO receiver */
+    void (*rx_off)(void);                        /* back to the normal receiver */
+    uint16_t (*rx_rssi)(void);                   /* raw, ~2 per dB */
+    bool (*rx_allowed)(uint32_t f10);
+    bool (*tx_allowed)(uint32_t f10);            /* the radio's band limits */
+    int  (*chip_of)(uint32_t f10);               /* 0 = UHF chip, 1 = VHF/HF chip */
+    void (*bk_write)(int chip, uint8_t reg, uint16_t v);
+    uint16_t (*bk_read)(int chip, uint8_t reg);
+    bool (*cw_tx_begin)(uint32_t f10, uint8_t power);   /* carrier TX chain up, level 0 */
+    void (*cw_level)(uint8_t lvl);               /* PA drive 0..255 (ISR safe) */
+    void (*cw_tx_end)(void);
+    /* broadcast receiver (Si4732) */
+    void (*si_power_up)(int mode, uint8_t ssb_bw);
+    void (*si_power_down)(void);
+    void (*si_tune)(int mode, uint16_t f, bool usb);    /* FM 10 kHz units, AM/SSB kHz */
+    void (*si_volume)(uint8_t v);                /* 0..63 */
+    void (*si_mute)(bool m);
+    void (*si_bfo)(int16_t hz);
+    bool (*si_rsq)(int mode, uint8_t *rssi, uint8_t *snr, bool *stereo, bool *valid);
+    void (*si_set_prop)(uint16_t prop, uint16_t v);
+    void (*si_audio)(int mode);                  /* route Si4732 audio to the speaker */
+    /* audio */
+    void (*speaker)(bool on);
+    void (*audio_in_start)(void (*cb)(const uint16_t *s, int n));   /* receiver audio, 9600 Hz, 12-bit, IRQ context */
+    void (*audio_in_stop)(void);
+    void (*audio_out_start)(uint32_t rate_hz, int (*fill)(uint16_t *dst, int n));  /* DAC 12-bit, IRQ context */
+    void (*audio_out_stop)(void);
+    /* GPS / station */
+    bool (*gps)(cec_gps_t *out);                 /* false = no GPS data yet */
+    const char *(*my_call)(void);                /* own callsign (FT8 setting or APRS MYCALL), "" if none */
+    bool (*my_grid)(char out[5]);
+    /* math (host libm: saves app flash) */
+    float (*sinf)(float);
+    float (*cosf)(float);
+    float (*sqrtf)(float);
+    float (*log10f)(float);
+    float (*atan2f)(float, float);
+    float (*expf)(float);
+    float (*powf)(float, float);
+    float (*floorf)(float);
+    /* memory */
+    void *xram;                                  /* 128 KB in the 224 KB SRAM mode for CAPP_F_XRAM apps, else NULL */
+    uint32_t xram_size;
+    /* Bluetooth UART (CAPP_F_BT) */
+    void (*bt_write)(const void *buf, uint32_t n);
+    int  (*bt_getc)(void);                       /* -1 = nothing */
+    /* app data area size (header data_kb) and a debug log (512 B ring in the host; read by CECProg / the emulator
+       MCP tool app_log / CAT extension 0x2800) - the test channel for automated app tests */
+    uint32_t (*data_size)(void);
+    void (*vlog)(const char *fmt, va_list ap);
+    /* --- API version 1 ends here --- */
+
+    /* ===== API version 2 (check api->version >= 2 or api->size before use; libapp helpers do) ===== */
+    /* GPS details: fix quality / DOP, satellites in view (sky plot, SNR bars), raw NMEA */
+    bool (*gps_info)(cec_gps_info_t *out);                 /* false = GPS off / nothing received */
+    int  (*gps_sats)(cec_gps_sat_t *buf, int max);         /* satellites in view, returns the count copied */
+    void (*gps_nmea)(void (*cb)(const char *line));        /* every NMEA sentence ("$GPGSV,...*hh", no CR/LF) to cb,
+                                                              main loop context; NULL = off (cleared at exit) */
+    /* serial ports (CAPP_F_UART): exclusive while open; the host CAT / programming protocol on that port pauses.
+       rxbuf / txbuf: the app's own ring buffers in app RAM or XRAM (NULL rx = the host 1 KB ring, NULL tx = polled,
+       blocking writes). Closed automatically at exit (also a forced EXIT hold). Returns 0, or <0 on error. */
+    int  (*uart_open)(int port, uint32_t baud, void *rxbuf, uint32_t rxlen, void *txbuf, uint32_t txlen);
+    void (*uart_close)(int port);
+    int  (*uart_available)(int port);                      /* bytes waiting */
+    int  (*uart_read)(int port, void *buf, int n);         /* non-blocking, returns the bytes copied */
+    int  (*uart_write)(int port, const void *buf, int n);  /* with a TX ring: queues what fits, returns that count */
+    int  (*uart_tx_free)(int port);                        /* free TX ring bytes (large value when polled) */
+    void (*uart_set_baud)(int port, uint32_t baud);        /* 1200 .. 921600 */
+    /* transmit audio: the host keys the FM transmitter (band limits, power, time-out) and sends the DAC audio the
+       app produces with audio_out_start (8..48 kHz, 12-bit, mid-scale 0x800) - CAPP_F_TX. The app never keys the PA */
+    bool (*tx_audio_begin)(uint32_t f10, uint8_t power, uint16_t max_seconds);   /* max_seconds 0 = 60, cap 300 */
+    void (*tx_audio_end)(void);
+    bool (*tx_audio_on)(void);                             /* false after the host time-out or a PTT/EXIT stop */
+    void (*audio_stats)(cec_audio_stats_t *out);
+    uint8_t (*vox_level)(void);                            /* microphone envelope (VOX ADC, 8-bit). The microphone
+                                                              audio itself goes to the BK4829 and cannot be sampled */
+    /* --- API version 2 ends here --- */
+
+    /* ===== API version 3 (CEC_HAS_V3()) ===== */
+    const struct cec_face_api *face;                       /* skins: radio state + the classic (OEM look) widgets */
+    /* audio apps: the receiver audio straight to the speaker. RXD_NORMAL, RXD_LOW (BK4829 AF gain minimum),
+       RXD_OFF (BK4829 AF output off). Note: on the real radio the ADC tap point (before / after the AF gain) is not
+       verified - if the processed audio disappears with RXD_OFF, use RXD_LOW */
+    void (*rx_direct)(int mode);
+    /* digital modes library (the host's FT8 / FT4 / WSPR engines). Memory: the waterfall buffer comes from the app
+       (app RAM or XRAM; FT8 29920 B, FT4 13992 B, WSPR 22880 B), the work memory is the host's. Push receiver audio
+       (audio_in_start -> int16 9600 Hz) from tick(), not from the audio interrupt. One engine at a time */
+    size_t (*ftx_wf_bytes)(int proto);                     /* FTX_FT8 / FTX_FT4 */
+    bool (*ftx_begin)(int proto, uint8_t *wf, size_t len);
+    void (*ftx_end)(void);
+    void (*ftx_slot_start)(void);                          /* at the slot start (UTC 0/15/30/45 s FT8, 7.5 s FT4) */
+    void (*ftx_push)(const int16_t *x, int n);             /* 9600 Hz PCM */
+    bool (*ftx_full)(void);                                /* capture window complete -> decode */
+    const uint8_t *(*ftx_last_row)(int *nbins);            /* waterfall row (0.5 dB steps), 6.25 / 20.8 Hz bins from 250 Hz */
+    void (*ftx_decode_start)(void);
+    bool (*ftx_decode_step)(cec_ftx_line_t *out, int *n_out);   /* true = more work; call from tick() until false */
+    int  (*ftx_make_tones)(int proto, const char *text, uint8_t *tones);   /* 79 (FT8) / 105 (FT4) tones, 0 = bad text */
+    bool (*ftx_tx_start)(int proto, const uint8_t *tones, uint32_t dial_f10, uint16_t audio_hz);   /* host keyed TX (CAPP_F_TX), host method / power / time */
+    bool (*ftx_tx_busy)(void);
+    void (*ftx_tx_abort)(void);
+    bool (*wspr_begin)(uint8_t *mem, size_t len);
+    void (*wspr_end)(void);
+    void (*wspr_slot_start)(void);                         /* at the even UTC minute */
+    void (*wspr_push)(const int16_t *x, int n);
+    bool (*wspr_full)(void);
+    void (*wspr_decode_start)(void);
+    bool (*wspr_decode_step)(cec_wspr_line_t *out, int *n_out);
+    bool (*utc)(cec_utc_t *out);                           /* best UTC: GPS time + millis since that sentence; false = none */
+    /* --- API version 3 ends here --- */
+
+    /* ===== API version 5 (CEC_HAS_V5()) ===== */
+    /* LZ4 block decoder (the same one that unpacks packed apps): src = an LZ4 block (see sdk/tools/lz4pack.py), returns the number of
+       bytes written to dst, or -1 for a damaged block / dst too small. Use it for images, text tables, any asset. About 50 MB/s. */
+    int (*lz4_decode)(const void *src, int src_len, void *dst, int dst_cap);
+    /* assets (header asset_size, made by sdk/tools/mkassets.py): a read-only blob that lives in the SPI flash behind the app, so
+       images / tables do not take the 20 KB skin or 96 KB app execution slot. Offsets are relative to the blob */
+    uint32_t (*asset_size)(void);
+    void (*asset_read)(uint32_t off, void *buf, uint32_t len);
+    /* draw an RGB565 image (w x h) from RAM, or from an LZ4 packed asset at off (len bytes packed, made with mkassets.py:
+       match offsets <= 1023): rows are unpacked while they are drawn, no RAM for the image. Both honour face->canvas_open() */
+    void (*img565)(int y, int x, int w, int h, const uint16_t *px);
+    void (*asset_img)(int y, int x, int w, int h, uint32_t off, uint32_t len);
+    /* helpers of the broadcast receiver app (role RADIO): raw Si4732 commands / replies (api->si_* have the rest), the stock radio's
+       0x99 byte option block (FM / AM / SSB frequency, memories, steps, LNA, BFO; edit in place, b000_save() stores it, the stock CPS
+       reads / writes the same block), the SW station list entry for a frequency, the argument the app was started with
+       (the SW list tunes a frequency: khz, 0 = none; read once) and the main screen's bottom bar (VOX / APRS / monitor / lock) */
+    void (*si_cmd)(const uint8_t *b, int n);
+    void (*si_read)(uint8_t *b, int n);
+    uint8_t *(*b000)(void);
+    void (*b000_save)(void);
+    bool (*sw_station)(uint16_t khz, cec_sw_info_t *out);
+    uint32_t (*launch_arg)(void);
+    void (*bottom_bar)(void);
+    /* skins on the receiver screen for the radio app: publish the receiver state (what face->bcast returns while the radio app runs)
+       and offer a part to the active skin (FACE_R_* of FACE_SCR_RADIO): true = the skin drew it, false = draw it yourself */
+    void (*bcast_set)(const cec_bcast_info_t *info);
+    bool (*face_part)(int part, int kind, int level, int full);
+    /* --- API version 5 ends here --- */
+
+    /* ===== API version 6 (CEC_HAS_V6()): G.726 codec, TEMP area files, voice recorder / player ===== */
+    /* G.726 ADPCM (ITU-T, 16 / 24 / 32 / 40 kbit/s at 8 kHz = 2 / 3 / 4 / 5 bits per sample), integer, in the host: 8 kHz 16 bit PCM
+       <-> packed codes (LSB first, little endian; n a multiple of 8, n * bits / 8 bytes). The state is the app's: cec_g726_t. */
+    void (*g726_init)(cec_g726_t *s, int kbps);
+    int  (*g726_encode)(cec_g726_t *s, int16_t pcm);                         /* one sample -> code */
+    int16_t (*g726_decode)(cec_g726_t *s, int code);                         /* one code -> sample */
+    int  (*g726_enc_block)(cec_g726_t *s, const int16_t *pcm, int n, uint8_t *out);   /* returns the bytes written */
+    int  (*g726_dec_block)(cec_g726_t *s, const uint8_t *in, int n, int16_t *pcm);
+    /* disk0 (the "TEMP area": SPI 0x39B000, 400 KB, see DISK0.md): files that come and go. List / read are free for every app;
+       one file can be written at a time. Files carry type, parameter, sample rate, time stamp and a name (28 characters). */
+    int  (*tmp_count)(void);
+    bool (*tmp_info)(int index, cec_tmp_info_t *out);                        /* index 0.. in creation order */
+    bool (*tmp_find)(uint16_t id, cec_tmp_info_t *out);
+    uint32_t (*tmp_free)(void);                                              /* free payload bytes */
+    uint32_t (*tmp_total)(void);
+    int  (*tmp_read)(uint16_t id, uint32_t off, void *buf, uint32_t n);     /* bytes read */
+    uint16_t (*tmp_create)(uint8_t type, uint8_t param, uint16_t rate_hz, const char *name);   /* id, 0 = no space / busy; time stamp = GPS UTC */
+    bool (*tmp_append)(const void *buf, uint32_t n);                         /* false = full */
+    bool (*tmp_close)(void);                                                 /* a file left open when the app exits is closed by the host */
+    bool (*tmp_delete)(uint16_t id);
+    /* API 7: these were the host's voice recorder / player in API 6. The host no longer has them - the recorder is the service
+       basicapp/recsvc (api->svc_ctl, DISK0.md) and the player is an app (decode with g726_dec_block, audio_out_start). The slots stay
+       for ABI compatibility: rec_start / play_start return false, the others do nothing. */
+    bool (*rec_start)(void);                                                 /* record the receiver audio (G.726, bit rate = host setting) */
+    void (*rec_stop)(void);
+    bool (*rec_active)(void);
+    uint32_t (*rec_ms)(void);
+    bool (*play_start)(uint16_t id);                                         /* TMP_T_VOICE / TMP_T_MUSIC files */
+    void (*play_stop)(void);
+    bool (*play_active)(void);
+    uint32_t (*play_pos_ms)(void);
+    /* --- API version 6 ends here --- */
+
+    /* ===== API version 7 (CEC_HAS_V7()): services ===== */
+    /* the tray mark: a coloured line along the top edge of the screen (y 0..3), blinking with the period blink_ms (0 = steady);
+       color 0 = off. Only the running service can set it. */
+    void (*tray_set)(uint16_t color, uint16_t blink_ms);
+    /* ask the running service (cec_svc_cb_t.ctl); SVC_NONE when no service runs. Check cmd 0 / svc_info().id first */
+    uint32_t (*svc_ctl)(uint32_t cmd, uint32_t arg);
+    bool (*svc_info)(cec_svc_info_t *out);
+    /* the Si4732 SSB patch is in the SPI flash (uploaded with the Manager). false: SSB / CW modes are not available, si_power_up(SI_LSB...)
+       powers up AM instead - tell the user (the radio app shows "SSB patch missing") */
+    bool (*si_ssb_ready)(void);
+    /* disk0 (the TEMP area, see DISK0.md): a file by its exact name, e.g. a ROM the user uploaded with the Manager. Returns the id, 0 = none */
+    uint16_t (*tmp_find_name)(const char *name, cec_tmp_info_t *out);
+    /* disk0 file with options: flags CEC_TMP_LZ4 stores the data compressed (chunks of 2048 bytes compressed as they are appended; tmp_close writes the chunk table and
+       the footer; reading with tmp_read gives the original bytes, random access works, only the needed chunk is decompressed; while such a file is being written, compressed
+       files cannot be read). Default (tmp_create) = stored as it is. Best for data that is loaded once (ROMs) */
+    uint16_t (*tmp_create_ex)(uint8_t type, uint8_t param, uint16_t rate_hz, const char *name, uint8_t flags);
+    /* LZ4 compressor, the counterpart of lz4_decode: standard block, greedy; n <= 60000, dst_cap >= n + n / 255 + 16, hash = 1 KB work area (512 x uint16). The result can be longer
+       than the input for incompressible data - then store the data as it is. Returns the bytes written, -1 = does not fit */
+    int (*lz4_encode)(const void *src, int n, void *dst, int dst_cap, uint16_t *hash);
+    /* CPU clock: mhz = 240 switches the CPU to 240 MHz for the run of this (foreground) app, 120 back to the normal speed, anything else only reads. Returns the clock now (120 / 240).
+       The peripheral buses keep their speed, so UART / SPI / timers / audio do not change. The host restores the user's setup-menu choice ("CPU Clock", default 120 MHz) when the app ends.
+       A resident (skin / audio / service) app cannot change it (returns the current clock). */
+    int (*cpu_clock)(int mhz);
+    /* --- API version 7 ends here --- */
+
+    /* ===== API version 8 (CEC_HAS_V8()): fonts ===== */
+    /* anti-aliased proportional fonts, UTF-8, any code point range (format and tools: FONT_SDK.md). Open a font once (start / init), draw with font_text().
+       font_open_asset: a CFNT blob inside the caller's asset area (offset from the start of the blob made by mkassets.py; works from skins and audio apps too).
+       font_open_file: a CFNT file in disk0 by name (the user uploads fonts with the Manager's Disk0 page: ".cfnt" files get the type CEC_TMP_FONT; compressed storage works).
+       Both return false when the font is missing or damaged - the app falls back to api->text. */
+    bool (*font_open_asset)(cec_font_t *f, uint32_t asset_off);
+    bool (*font_open_file)(cec_font_t *f, const char *name);
+    /* draw UTF-8 text with its top at y, pen at x, glyph coverage blended from bg to fg; honours face->canvas_open(); returns the end x. Stops before the right edge. */
+    int  (*font_text)(const cec_font_t *f, int y, int x, const char *utf8, uint16_t fg, uint16_t bg);
+    int  (*font_width)(const cec_font_t *f, const char *utf8);
+    /* --- API version 8 ends here --- */
+
+    /* ===== API version 9 (CEC_HAS_V9()): radio control and events ===== */
+    /* The three slots A, B, C (0..2). Reading is free. Writing (vfo_set, vfo_select) needs the app flag RADIOCTL and goes through the same rules and the same code as
+       the host's menus: band limits, no change while transmitting, the VFO / channel record is saved. Return 0 = ok, -1 = invalid value (nothing changed), -2 = not allowed
+       (outside the radio's band, a VFO field of a channel-mode slot, an empty channel), -3 = busy (transmitting), -4 = the app flag is missing. Keep writes rare (every call
+       saves to the flash). A frequency set while an app holds the receiver (rx_tune) is used when the app releases it. */
+    int  (*vfo_get)(int v, cec_vfo_cfg_t *out);
+    int  (*vfo_set)(int v, const cec_vfo_cfg_t *in, uint32_t mask);     /* only the fields in mask (CEC_VF_*) are used; CEC_VF_CH enters channel mode, CEC_VF_VFOMODE leaves it */
+    int  (*vfo_select)(int v);
+    /* memory channels: absolute index 0..ch_count()-1 (zone z, channel c = z * 99 + c). ch_read: 0 ok, -1 empty / bad index. ch_write / ch_delete need CHWRITE; ch_write checks the
+       frequencies against the band limits (-2) and the name (printable ASCII, 12 characters, -1) */
+    int  (*ch_count)(void);
+    int  (*ch_read)(int idx, cec_ch_t *out);
+    int  (*ch_write)(int idx, const cec_ch_t *in);
+    int  (*ch_delete)(int idx);
+    /* events of the radio for the foreground app (a small queue that starts with the first call; read it from tick()). false = nothing waiting */
+    bool (*ev_poll)(cec_event_t *e);
+    /* --- API version 9 ends here --- */
+
+    /* ===== API version 10 (CEC_HAS_V10()): DTMF transmission ===== */
+    /* Send DTMF digits ("0-9 A-D * #", up to 32) on the selected slot. The host keys the transmitter with the checks of a PTT (band limits, no AM, no TX while transmitting;
+       app flag TX required) and sends the digits from its main loop, so the call returns after the transmitter is up (a few 100 ms) and the digits follow in the
+       background; the transmitter is released after the last digit. on_ms / off_ms = tone / gap length (40..1000 / 20..1000 ms), 0 = the radio's DTMF settings; the
+       radio's PTT delay applies. Returns 0 = started, -1 bad digits or times, -2 not allowed (out of band, AM, the keying failed), -3 busy (transmitting), -4 flag TX missing.
+       CEC_EV_TX events mark the start and the end; dtmf_busy() is true until the last digit is out; dtmf_abort() stops at once (also done when the app ends or PTT / EXIT is pressed). */
+    int  (*dtmf_send)(const char *digits, uint16_t on_ms, uint16_t off_ms);
+    bool (*dtmf_busy)(void);
+    void (*dtmf_abort)(void);
+    /* --- API version 10 ends here --- */
+
+    /* ===== API version 11 (CEC_HAS_V11()): sweep and APRS data ===== */
+    /* RSSI sweep: the host tunes start + i * step for i < count (<= 256) with settle_us after every tune and hands the row over (one byte per point: RSSI raw / 2, about 1 dB per
+       unit; dBm is roughly value - 160, band corrections not applied; points outside the radio's receive limits read 0). Call sweep_poll() from tick(): each call measures for about
+       5 ms and returns 1 when a whole pass is complete (then the next call starts the next pass), 0 while the pass goes on, -1 when no sweep runs; *done = points measured so far;
+       out must have count bytes. The sweep holds the receiver like rx_tune: do not mix them; sweep_stop() (or the end of the app) gives the receiver back.
+       sweep_start: 0 ok, -1 bad parameters, -2 start or end outside the receive limits, -3 transmitting. */
+    int  (*sweep_start)(const cec_sweep_t *cfg);
+    int  (*sweep_poll)(uint8_t *rssi, int *done);
+    void (*sweep_stop)(void);
+    /* APRS data of the host's APRS engine (stations heard, messages received; they are filled while APRS is on in the radio's settings). Reads are free; aprs_send and
+       aprs_beacon_now need the app flag TX and the host does the transmission with its own timing and the user's APRS settings (call sign, path, ack). aprs_send: 0 queued,
+       -1 bad text / call, -2 APRS is off or not possible, -3 busy, -4 flag TX missing. aprs_beacon_now: same codes. Events CEC_EV_APRS_STATION / CEC_EV_APRS_MSG. */
+    int  (*aprs_state)(void);                          /* CEC_APRS_* bits */
+    int  (*aprs_heard_count)(void);
+    bool (*aprs_heard)(int i, cec_aprs_st_t *out);
+    int  (*aprs_msg_count)(void);
+    bool (*aprs_msg)(int i, cec_aprs_msg_t *out);
+    int  (*aprs_send)(const char *to, const char *text);
+    int  (*aprs_beacon_now)(void);
+    /* --- API version 11 ends here --- */
+
+    /* ===== API version 12 (CEC_HAS_V12()): system ===== */
+    /* the palette the user chose in the setup menu (Theme: 0 dark, 1 night = red on black for the dark, 2 day, 3 cyber). Skins and apps that use sdk/libs/cecui.h follow it
+       (cui_theme(api->theme_get())). theme_set changes it for everybody (saved; needs no flag, but do it only when the user asked). */
+    int  (*theme_get)(void);
+    void (*theme_set)(int theme);
+    void (*power_info)(cec_power_t *out);
+    /* --- API version 12 ends here --- */
+
+    /* ===== API version 13 (CEC_HAS_V13()): shell ===== */
+    /* start an ordinary app by its name (the name in its header / app.json) from the main loop: 0 = queued, -1 = no such app, -3 = an app is running. arg is read by the started app
+       with api->launch_arg(). When the app ends the radio goes back to the main screen. Meant for a *shell service*: since API 13 a service gets EVERY key of the main screen
+       (key callback, EV_PRESS at release / EV_LONG; return true = consumed) and can answer MENU or a long key by launching its own menu app. Any app or service may call it. */
+    int  (*app_launch)(const char *name, uint32_t arg);
+    /* --- API version 13 ends here --- */
+    /* ===== API version 14 (CEC_HAS_V14()): text metrics ===== */
+    /* where the drawn pixels of a line of text start and end (columns from the pen position, *right = one past the last lit column): centre on these, not on the
+       advance widths, and a label sits in the middle of its box (Ferrite's Align::Center). Returns 0 for a line without ink. */
+    int  (*font_ink)(const cec_font_t *f, const char *utf8, int *left, int *right);
+    /* --- API version 14 ends here --- */
+    /* ===== API version 15 (CEC_HAS_V15()): the shell's data ===== */
+    /* the whole settings tree of the radio's menus: path = indices from the top (depth 0 = the root: name "Menu", n = entries). cfg_info of a node; cfg_label = the text of option opt of an OPT node;
+       cfg_set = choose option opt (what the menu does: the setter runs and the settings are saved); 0 ok, -1 bad path / not an OPT / bad option, -3 app flag RADIO missing */
+    int  (*cfg_info)(const uint8_t *path, int depth, cec_cfg_t *out);
+    int  (*cfg_label)(const uint8_t *path, int depth, int opt, char *out24);
+    int  (*cfg_set)(const uint8_t *path, int depth, int opt);
+    void (*sys_info)(cec_sys_t *out);
+    bool (*slot_info)(int v, cec_slot_t *out);
+    void (*tx_info)(cec_txinfo_t *out);
+    void (*scan_info)(cec_scaninfo_t *out);
+    int  (*evlog_count)(void);                       /* the event log: APRS stations and messages, scan hits; a small ring (6: RAM is tight), newest first */
+    bool (*evlog_get)(int i, cec_evrec_t *out);
+    void (*evlog_clear)(void);
+    void (*zone_label)(int z, char *out13);          /* the zone's name (0..9); empty when it has none */
+    /* API 16 (found by the live ferriteApp screens): the beacon state, used-channel counts, zone names with a default */
+    int  (*aprs_info)(cec_aprsinfo_t *out);                              /* 0 ok */
+    int  (*ch_used)(uint16_t *per_zone10);                               /* used channels in total; per_zone10 (optional, 10 entries) per zone; scans the channel memory (a few ms) */
+    /* --- API version 16 ends here --- */
+    /* API 17: what the settings tree could not say, satellites, waypoints. Writes (sat_put / sat_del / wp_put / wp_del) need CAPP_F_CHWRITE; they return -5 without it. */
+    int  (*cfg_meta)(const uint8_t *path, int depth, cec_cfgmeta_t *out);                       /* 0 ok, -1 bad path */
+    int  (*sat_get)(int i, cec_sat_t *out);                                                     /* slots 0..15; 0 ok, -1 empty */
+    int  (*sat_put)(int i, const char *name, const char *l1, const char *l2);                    /* i < 0: first free slot; returns the slot, -1 full, -2 format, -3 checksum, -4 not supported (deep space / decayed), -5 permission */
+    int  (*sat_del)(int i);
+    int  (*sat_look)(int i, uint32_t utc, const cec_obs_t *obs, cec_look_t *out);               /* where it is at utc (unix seconds); 0 ok */
+    int  (*sat_next_pass)(int i, uint32_t from_utc, int window_s, const cec_obs_t *obs, int min_el, cec_pass_t *out);   /* the first pass ending after from_utc within window_s (0 = a day); 0 found, 1 none, -1 error; about 0.3 s of CPU */
+    int  (*wp_get)(int i, cec_wp_t *out);                                                       /* slots 0..63; 0 ok, -1 empty */
+    int  (*wp_put)(int i, const cec_wp_t *w);                                                   /* i < 0: first free; returns the slot, -1 full, -2 bad position, -5 permission */
+    int  (*wp_del)(int i);
+    int  (*nav_here)(cec_obs_t *out);                                                           /* the GPS fix; 0 ok, -1 no fix */
+    int  (*nav_calc)(const cec_obs_t *from, int32_t lat_e6, int32_t lon_e6, cec_nav_t *out);    /* distance and bearing */
+    /* --- API version 17 ends here; append new members below --- */
+} cec_api_t;
+
+typedef struct {
+    void (*key)(uint8_t type, uint8_t key);
+    void (*tick)(void);
+    void (*exit)(void);
+} cec_app_cb_t;
+
+/* ---- image header: the first CAPP_HDR_SIZE bytes of an app (at CAPP_EXEC_BASE) ---- */
+typedef struct {
+    uint32_t magic;                  /* CAPP_MAGIC */
+    uint16_t hdr_ver, api_ver;       /* CAPP_HDR_VER, minimum host API version */
+    uint32_t image_size;             /* bytes from the header start (filled by mkcap) */
+    uint32_t crc32;                  /* CRC-32 (IEEE) of the image with this field = 0 (filled by mkcap) */
+    uint32_t exec_base;              /* CAPP_EXEC_BASE */
+    const cec_app_cb_t *(*start)(const cec_api_t *api);
+    uint32_t ram_base, ram_size;     /* RAM used (.data + .bss) */
+    uint32_t flags;                  /* CAPP_F_* */
+    char name[16], version[8], author[16], desc[64];   /* filled by mkcap from app.json */
+    uint16_t icon_fg, icon_bg;       /* icon colours */
+    /* The app icon (API 7). The radio draws a rounded tile (like the menu icons) in icon_bg and the glyph in icon_fg on it; the glyph is a 40 x 40
+       coverage mask, 4 bits per pixel (high nibble = left pixel, 20 bytes per row, 800 bytes), stored in the image at icon_off (behind the code, never copied to
+       the execution slot). Made by mkcap from icon.png / icon.txt. 0 = no icon (a plain tile). */
+    uint32_t icon_off;
+    uint16_t icon_fmt;               /* 1 = 40 x 40, 4 bit coverage */
+    uint16_t icon_pad;
+    uint8_t icon_reserved[120];
+    uint16_t data_kb;                /* own data area after the image, KB (0..CAPP_DATA_KB_MAX; mkcap, default 4) */
+    uint16_t kind;                   /* CAPP_KIND_* (mkcap from app.json "type"; was reserved, 0 = normal app) */
+    uint32_t raw_size;               /* API 5, CAPP_F_LZ4: size of the unpacked image (the header of the unpacked image is this header with
+                                        image_size = raw_size, crc32 = raw_crc32, CAPP_F_LZ4 and these three fields cleared) */
+    uint32_t raw_crc32;              /* CRC-32 of the unpacked image (crc32 field 0) */
+    uint16_t role;                   /* CAPP_ROLE_* (mkcap from app.json "role") */
+    uint16_t pad2;
+    uint32_t asset_off;              /* API 5: read-only assets stored behind the code in the SPI image (not copied to the execution slot):
+                                        offset from the image start (4 aligned) and size; 0 = none. Needs CAPP_F_LZ4 (container form) */
+    uint32_t asset_size;
+    uint8_t reserved[CAPP_HDR_SIZE - 296];
+} cec_app_header_t;
+
+#endif

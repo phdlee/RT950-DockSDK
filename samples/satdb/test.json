@@ -1,0 +1,16 @@
+[
+  { "install": "build/satdb.cpk" },
+  { "expect_pkg": { "name": "Sat DB", "entries": 1, "kind": "app" } },
+  { "run": "Sat DB", "seconds": 2 },
+  { "expect_running": true },
+  { "expect_log": "satdb: cat" },
+  { "screenshot": "build/shots/satdb.png" },
+  { "press": "1", "gap": 0.4 },
+  { "expect_log": "satdb: iss index" },
+  { "press": "DOWN", "gap": 0.3 },
+  { "press": "MENU", "gap": 0.5 },
+  { "screenshot": "build/shots/satdb_sel.png" },
+  { "press": "EXIT", "gap": 0.5 },
+  { "expect_running": false },
+  { "expect_stack_free_min": 1024 }
+]

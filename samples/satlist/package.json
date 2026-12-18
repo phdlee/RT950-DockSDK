@@ -1,0 +1,32 @@
+{
+  "name": "Sat List",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Dock sample: satellite catalogue in disk0, passes, SW list",
+  "categories": [
+    "satellite",
+    "gps"
+  ],
+  "description": "Satellite tracker sample: reads the catalogue (sats.tle) and the radio channels (satinfo.db) from disk0, shows where a satellite is (azimuth, elevation, range), its next pass and the Doppler-corrected uplink / downlink. Needs a GPS fix or a fixed position.",
+  "kind": "app",
+  "perms": [
+    "gps"
+  ],
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#203060",
+  "components": [
+    {
+      "kind": "app",
+      "bin": "build/main.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "Sat List",
+      "comp": 0,
+      "id": 0,
+      "menu": true
+    }
+  ]
+}

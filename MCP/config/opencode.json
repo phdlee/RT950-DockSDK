@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "cec-dock": {
+      "type": "local",
+      "command": [
+        "python",
+        "-u",
+        "MCP/dock_mcp.py"
+      ],
+      "enabled": true
+    }
+  }
+}

@@ -1,0 +1,125 @@
+[
+ {
+  "install": "build/skindemo.cpk"
+ },
+ {
+  "expect_pkg": {
+   "name": "Amber Skin",
+   "kind": "skin",
+   "components": 2,
+   "entries": 3
+  }
+ },
+ {
+  "activate": "Amber Skin",
+  "seconds": 2
+ },
+ {
+  "expect_log": "skin on"
+ },
+ {
+  "expect_pkg": {
+   "name": "Amber Skin",
+   "active": true
+  }
+ },
+ {
+  "screenshot": "build/shots/main_skin.png"
+ },
+ {
+  "press": "MENU",
+  "gap": 1.5
+ },
+ {
+  "expect_log": "skin app entry 0"
+ },
+ {
+  "expect_running": true
+ },
+ {
+  "screenshot": "build/shots/amber_menu.png"
+ },
+ {
+  "press": "DOWN",
+  "times": 4
+ },
+ {
+  "press": "MENU",
+  "gap": 1.5
+ },
+ {
+  "expect_log": "menu -> screen 51"
+ },
+ {
+  "expect_log": "skin app entry 1"
+ },
+ {
+  "screenshot": "build/shots/screen51.png"
+ },
+ {
+  "press": "EXIT",
+  "gap": 1.0
+ },
+ {
+  "press": "MENU",
+  "gap": 1.5
+ },
+ {
+  "press": "DOWN"
+ },
+ {
+  "press": "MENU",
+  "gap": 1.5
+ },
+ {
+  "expect_log": "menu -> screen 5"
+ },
+ {
+  "expect_running": false
+ },
+ {
+  "screenshot": "build/shots/apps_screen.png"
+ },
+ {
+  "press": "EXIT",
+  "gap": 0.6
+ },
+ {
+  "off": "skin"
+ },
+ {
+  "expect_log": "skin off"
+ },
+ {
+  "press": "MENU",
+  "gap": 1.0
+ },
+ {
+  "expect_running": false
+ },
+ {
+  "screenshot": "build/shots/dock_menu.png"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "activate": "Amber Skin",
+  "seconds": 1
+ },
+ {
+  "delete": "Amber Skin"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "expect_not_installed": "Amber Skin"
+ },
+ {
+  "screenshot": "build/shots/after_delete.png"
+ },
+ {
+  "expect_stack_free_min": 1024
+ }
+]

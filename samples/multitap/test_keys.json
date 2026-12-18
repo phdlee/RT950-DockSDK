@@ -1,0 +1,91 @@
+[
+ {
+  "install": "build/multitap.cpk"
+ },
+ {
+  "off": "skin"
+ },
+ {
+  "expect_setting": "RIGHT Long",
+  "value": "Main Menu"
+ },
+ {
+  "expect_setting": "LEFT Long",
+  "value": "Apps"
+ },
+ {
+  "expect_setting": "[0] Long",
+  "value": "Repeater Mode"
+ },
+ {
+  "hold": "0",
+  "seconds": 1.5
+ },
+ {
+  "wait": 1
+ },
+ {
+  "expect_log": "key \\[0\\] Long: Repeater Mode"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "setting": "[1] Long",
+  "value": "Mode FM/AM/DSB/CW"
+ },
+ {
+  "hold": "1",
+  "seconds": 1.5
+ },
+ {
+  "wait": 1
+ },
+ {
+  "expect_log": "mode AM"
+ },
+ {
+  "hold": "1",
+  "seconds": 1.5
+ },
+ {
+  "wait": 1
+ },
+ {
+  "expect_log": "mode DSB"
+ },
+ {
+  "setting": "DSB TX Shift",
+  "value": "1500 Hz"
+ },
+ {
+  "setting": "[2] Long",
+  "value": "Note (app)"
+ },
+ {
+  "hold": "2",
+  "seconds": 1.5
+ },
+ {
+  "wait": 1.5
+ },
+ {
+  "expect_log": "multitap: open standalone"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "wait": 1
+ },
+ {
+  "delete": "Multitap"
+ },
+ {
+  "expect_setting": "[2] Long",
+  "value": "Default"
+ }
+]

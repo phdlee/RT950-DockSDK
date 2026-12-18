@@ -1,0 +1,131 @@
+[
+ {
+  "install": "build/hello.cpk"
+ },
+ {
+  "expect_pkg": {
+   "name": "Hello",
+   "entries": 3,
+   "settings": 4,
+   "kind": "app"
+  }
+ },
+ {
+  "run": "Hello",
+  "entry": 0,
+  "seconds": 2
+ },
+ {
+  "expect_running": true
+ },
+ {
+  "expect_log": "hello entry=0 level=5"
+ },
+ {
+  "screenshot": "build/shots/hello.png"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "expect_running": false
+ },
+ {
+  "run": "Hello",
+  "entry": 1,
+  "seconds": 2
+ },
+ {
+  "expect_log": "hello entry=1"
+ },
+ {
+  "press": "UP",
+  "times": 3
+ },
+ {
+  "expect_log": "counter=3"
+ },
+ {
+  "press": "MENU"
+ },
+ {
+  "expect_log": "saved 3"
+ },
+ {
+  "expect_spi": {
+   "addr": "pkg:Hello+data",
+   "hex": "03000000"
+  }
+ },
+ {
+  "screenshot": "build/shots/counter.png"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "run": "Hello",
+  "entry": 2,
+  "seconds": 2
+ },
+ {
+  "press": "MENU"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "screenshot": "build/shots/textin.png"
+ },
+ {
+  "press": "STAR"
+ },
+ {
+  "press": "2"
+ },
+ {
+  "press": "2",
+  "gap": 0.2
+ },
+ {
+  "press": "MENU"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "expect_log": "text ok: abb"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "hold": "RIGHT",
+  "seconds": 2.5
+ },
+ {
+  "wait": 0.5
+ },
+ {
+  "screenshot": "build/shots/launcher.png"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "tool": "emulator_status",
+  "expect": "RUN"
+ },
+ {
+  "expect_stack_free_min": 1024
+ }
+]

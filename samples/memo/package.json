@@ -1,0 +1,57 @@
+{
+  "name": "Memo",
+  "version": "1.2",
+  "author": "KD8CEC",
+  "desc": "Notepad: disk0 notes, settings, keyboard test",
+  "categories": [
+    "utility"
+  ],
+  "description": "A small notepad: writes and reads notes as files in disk0, with System Settings for uppercase and auto-save and a choice of keyboard (built-in, grid or multitap). Used to test disk0, settings and keyboards.",
+  "kind": "app",
+  "data_kb": 0,
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#2B6CB0",
+  "components": [
+    {
+      "kind": "app",
+      "bin": "build/main.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "Memo",
+      "comp": 0,
+      "id": 0,
+      "menu": true
+    }
+  ],
+  "settings": [
+    {
+      "key": "upper",
+      "label": "Uppercase",
+      "type": "bool",
+      "default": 0,
+      "system": true
+    },
+    {
+      "key": "autosave",
+      "label": "Auto-save",
+      "type": "bool",
+      "default": 0,
+      "system": true
+    },
+    {
+      "key": "kbd",
+      "label": "Keyboard",
+      "type": "enum",
+      "options": [
+        "Built-in",
+        "Grid",
+        "Multitap"
+      ],
+      "default": 0,
+      "system": false
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "Decode Service",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "FT8 with the Dock's decode service: the smallest decoder app",
+  "categories": [
+    "digital"
+  ],
+  "description": "Sample of the decode / scope modules (Dock 2026-11-28): tunes the receiver to 18.100 MHz (USB audio through radio->rx_tune RX_DSB), lends the memory to decode->start and only shows what the Dock decodes; the Dock draws the engine's waterfall. UP / DOWN change the band, EXIT leaves.",
+  "kind": "app",
+  "perms": [
+    "gps",
+    "radio"
+  ],
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#7030A0",
+  "components": [
+    {
+      "kind": "app",
+      "bin": "build/main.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "Decode Service",
+      "comp": 0,
+      "id": 0,
+      "menu": true
+    }
+  ]
+}

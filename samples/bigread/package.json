@@ -1,0 +1,69 @@
+{
+  "name": "Big Read",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Sample skin pack: dark cards, large fonts for easy reading",
+  "categories": [
+    "skin"
+  ],
+  "description": "Large-print skin pack: draws the main screen in dark cards with big, high-contrast fonts so frequencies and channel names are easy to read outdoors or for users with weak eyesight. Activate it in Apps; switch back to Basic Skin any time.",
+  "kind": "skin",
+  "perms": [
+    "radio"
+  ],
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#2B6CB0",
+  "assets": "build/assets.bin",
+  "components": [
+    {
+      "kind": "skin",
+      "bin": "build/face.bin"
+    },
+    {
+      "kind": "app",
+      "bin": "build/menu.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "Big Read",
+      "comp": 0,
+      "id": 0,
+      "menu": "advanced"
+    },
+    {
+      "name": "Big Menu",
+      "comp": 1,
+      "id": 0,
+      "screen": "launcher"
+    },
+    {
+      "name": "Big Setup",
+      "comp": 1,
+      "id": 1,
+      "menu": true,
+      "icon": "icon_set.txt",
+      "icon_bg": "#4A5568"
+    }
+  ],
+  "settings": [
+    {
+      "key": "accent",
+      "label": "Accent",
+      "type": "enum",
+      "options": [
+        "Blue",
+        "Green",
+        "Amber"
+      ],
+      "default": 0
+    },
+    {
+      "key": "others",
+      "label": "Other VFOs",
+      "type": "bool",
+      "default": 1
+    }
+  ]
+}

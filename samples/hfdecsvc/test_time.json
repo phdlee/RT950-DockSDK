@@ -1,0 +1,70 @@
+[
+ {
+  "install": "build/hfdecsvc.cpk"
+ },
+ {
+  "run": "HF Decoders",
+  "entry": 3,
+  "seconds": 2
+ },
+ {
+  "expect_log": "hfdecsvc: start 0 mode 3"
+ },
+ {
+  "tool": "set_rf_signal",
+  "args": {
+   "chip": 1,
+   "on": true,
+   "dbm": -70,
+   "freq_mhz": 18.1
+  }
+ },
+ {
+  "tool": "audio_set_rx",
+  "args": {
+   "wav": "testdata/time.wav",
+   "loop": true
+  }
+ },
+ {
+  "wait_log": "hfdecsvc: all .*--:--:00 UTC WWV",
+  "timeout": 300
+ },
+ {
+  "wait_log": "hfdecsvc: all .*12:3[0-9]:00 UTC WWV",
+  "timeout": 400
+ },
+ {
+  "wait_log": "hfdecsvc: st sync 1 .* tv (3|7|15) ",
+  "timeout": 20
+ },
+ {
+  "wait": 1
+ },
+ {
+  "screenshot": "build/shots/time.png"
+ },
+ {
+  "tool": "audio_set_rx",
+  "args": {
+   "wav": "",
+   "loop": true
+  }
+ },
+ {
+  "tool": "set_rf_signal",
+  "args": {
+   "chip": 1,
+   "on": false
+  }
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "expect_log": "hfdec: stop"
+ },
+ {
+  "expect_stack_free_min": 512
+ }
+]

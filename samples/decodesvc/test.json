@@ -1,0 +1,72 @@
+[
+ {
+  "install": "build/decodesvc.cpk"
+ },
+ {
+  "tool": "set_gps",
+  "args": {
+   "fix": true,
+   "time": true
+  }
+ },
+ {
+  "run": "Decode Service",
+  "entry": 0,
+  "seconds": 3
+ },
+ {
+  "expect_log": "decodesvc: start 0"
+ },
+ {
+  "tool": "set_rf_signal",
+  "args": {
+   "chip": 1,
+   "on": true,
+   "dbm": -70,
+   "freq_mhz": 18.1
+  }
+ },
+ {
+  "wait_log": "decode: slot [0-9]+ start pos [0-9]{1,3}$",
+  "timeout": 30
+ },
+ {
+  "tool": "audio_set_rx",
+  "args": {
+   "wav": "testdata/ft8_2slots.wav",
+   "loop": false
+  }
+ },
+ {
+  "wait_log": "decode: slot [0-9]+, [1-9][0-9]* lines",
+  "timeout": 40
+ },
+ {
+  "wait": 1
+ },
+ {
+  "screenshot": "build/shots/decodesvc.png"
+ },
+ {
+  "tool": "audio_set_rx",
+  "args": {
+   "wav": ""
+  }
+ },
+ {
+  "tool": "set_rf_signal",
+  "args": {
+   "chip": 1,
+   "on": false
+  }
+ },
+ {
+  "press": "EXIT"
+ },
+ {
+  "expect_log": "decode: stop"
+ },
+ {
+  "expect_stack_free_min": 512
+ }
+]

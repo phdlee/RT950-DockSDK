@@ -1,0 +1,31 @@
+{
+  "name": "Sat DB",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Browse disk0 sats.tle catalogue (test)",
+  "categories": [
+    "satellite"
+  ],
+  "description": "Test viewer for the satellite catalogue the Manager uploads to disk0 (sats.tle): lists the satellites and shows each TLE set. For checking an upload, not for operating.",
+  "kind": "app",
+  "perms": [
+    "gps"
+  ],
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#203060",
+  "components": [
+    {
+      "kind": "app",
+      "bin": "build/main.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "Sat DB",
+      "comp": 0,
+      "id": 0,
+      "menu": true
+    }
+  ]
+}

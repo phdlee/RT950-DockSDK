@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "cec-dock": {
+      "command": "python",
+      "args": [
+        "-u",
+        "MCP/dock_mcp.py"
+      ]
+    }
+  }
+}

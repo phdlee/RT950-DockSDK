@@ -1,0 +1,81 @@
+{
+  "name": "Hello",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Sample: 3 menu icons, settings, text input",
+  "categories": [
+    "utility",
+    "learning"
+  ],
+  "description": "The first sample of the Dock SDK: one package with three menu icons (entries), four settings shown in System Settings > App Settings, a counter and text input with the active keyboard. Read its source to learn the package structure.",
+  "kind": "app",
+  "data_kb": 4,
+  "icon": "icon_hello.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#1E6FD0",
+  "components": [
+    {
+      "kind": "app",
+      "bin": "build/main.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "Hello",
+      "comp": 0,
+      "id": 0,
+      "menu": true
+    },
+    {
+      "name": "Counter",
+      "comp": 0,
+      "id": 1,
+      "menu": true,
+      "icon": "icon_counter.txt",
+      "icon_bg": "#C04000"
+    },
+    {
+      "name": "Text",
+      "comp": 0,
+      "id": 2,
+      "menu": true,
+      "icon": "icon_text.txt",
+      "icon_bg": "#008040"
+    }
+  ],
+  "settings": [
+    {
+      "key": "call",
+      "label": "Call sign",
+      "type": "text",
+      "size": 10,
+      "default": "N0CALL"
+    },
+    {
+      "key": "level",
+      "label": "Level",
+      "type": "int",
+      "min": 0,
+      "max": 9,
+      "default": 5,
+      "unit": "dB"
+    },
+    {
+      "key": "beep",
+      "label": "Beep",
+      "type": "bool",
+      "default": 1
+    },
+    {
+      "key": "mode",
+      "label": "Mode",
+      "type": "enum",
+      "options": [
+        "Fast",
+        "Normal",
+        "Slow"
+      ],
+      "default": 1
+    }
+  ]
+}

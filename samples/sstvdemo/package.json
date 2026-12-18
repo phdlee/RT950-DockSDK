@@ -1,0 +1,51 @@
+{
+  "name": "SSTV Demo",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "SSTV receive and test-pattern transmit",
+  "categories": [
+    "digital",
+    "satellite"
+  ],
+  "description": "SSTV (slow-scan TV) pictures: receives images (automatic mode detection from the VIS code, drawn line by line) - e.g. from the ISS on 145.800 MHz or from other stations - and transmits a test pattern. Tune to an SSTV frequency first.",
+  "kind": "app",
+  "perms": [
+    "audio",
+    "tx"
+  ],
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#7030A0",
+  "components": [
+    {
+      "kind": "app",
+      "bin": "build/main.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "SSTV RX",
+      "comp": 0,
+      "id": 0,
+      "menu": true
+    },
+    {
+      "name": "SSTV TX",
+      "comp": 0,
+      "id": 1,
+      "menu": true,
+      "icon_bg": "#A03070"
+    }
+  ],
+  "settings": [
+    {
+      "key": "khz",
+      "label": "TX frequency",
+      "type": "int",
+      "min": 0,
+      "max": 520000,
+      "default": 0,
+      "unit": "kHz (0 = VFO)"
+    }
+  ]
+}

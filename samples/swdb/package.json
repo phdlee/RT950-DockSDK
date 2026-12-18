@@ -1,0 +1,31 @@
+{
+  "name": "SW DB",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Browse disk0 swlist.db shortwave list (test)",
+  "categories": [
+    "radio"
+  ],
+  "description": "Test viewer for the shortwave schedule the Manager uploads to disk0 (swlist.db): lists stations, languages and times. For checking an upload.",
+  "kind": "app",
+  "perms": [
+    "bcast"
+  ],
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#1E8A5A",
+  "components": [
+    {
+      "kind": "app",
+      "bin": "build/main.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "SW DB",
+      "comp": 0,
+      "id": 0,
+      "menu": true
+    }
+  ]
+}

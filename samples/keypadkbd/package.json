@@ -1,0 +1,28 @@
+{
+  "name": "Grid Keyboard",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Sample keyboard: letter grid with encoder",
+  "categories": [
+    "input"
+  ],
+  "description": "A replacement keyboard (input method): when any app asks for text, a letter grid appears and the encoder or arrows pick letters. Activate it in Apps to use it instead of the built-in multi-tap editor.",
+  "kind": "input",
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#505050",
+  "components": [
+    {
+      "kind": "input",
+      "bin": "build/kbd.bin"
+    }
+  ],
+  "entries": [
+    {
+      "name": "Grid Keyboard",
+      "comp": 0,
+      "id": 0,
+      "menu": "advanced"
+    }
+  ]
+}
