@@ -66,5 +66,11 @@ Check the whole kit on your PC: `python -I MCP/selftest.py` and `python -I sdk/t
 
 ## Licences
 
-Fonts keep their own licence (OFL, in `sdk/fonts` and the samples). The emulator's flash images are generated stand-ins, not a copy of a radio. The SSB
-patch of the Si4732 is not included (`docs/TESTING.md`).
+Copyright (C) 2026 KD8CEC. The source files of this SDK (`sdk/`, `samples/`, `MCP/`, `docs/`) are free software under the **GNU General Public License,
+version 3** (`LICENSE`), without any warranty. An app is built together with the SDK's start-up code (`sdk/lib`): when you give the app away, the GPL
+applies to it too, so give its source as well.
+
+Not covered by this licence: the fonts keep their own (OFL, in `sdk/fonts` and the samples). The programs in `emulator/`, the Dock firmware in
+`firmware/` and `emulator/firmware/` and the voice pack in `languagepack/` are included as binaries, to develop and test apps with; their source is not part of this SDK.
+
+The emulator's flash images are generated stand-ins, not a copy of a radio.

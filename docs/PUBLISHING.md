@@ -9,6 +9,7 @@
   newer calls (VERSIONS.md).
 * Its `test.json` passes, you looked at the screenshots, and the app ran on a real radio (TESTING.md, "What only a radio can show").
 * If it transmits: TX_RULES.md.
+* Licence: an app contains the SDK's start-up code, which is GPL version 3 (`LICENSE`). Give the app's source too, for example a link in `description`.
 * Everything in the package is yours to give: no ROMs, recordings, fonts or pictures without a licence that allows it.
 
 ## Ways to install
