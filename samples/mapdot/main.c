@@ -73,7 +73,7 @@ static void on_key(uint8_t type, uint8_t key)
 
 static void on_tick(void)
 {
-    if (dk->millis() - s_t < 5000u) return;
+    if (dk->millis() - s_t < 60000u) return;                /* the shade moves slowly */
     s_t = dk->millis();
     draw();
 }

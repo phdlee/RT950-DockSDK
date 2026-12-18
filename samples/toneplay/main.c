@@ -38,6 +38,7 @@ static void set_on(int on)
         dk_log("toneplay: on %u Hz", s_hz);
     } else if (!on && s_on) {
         audio->out_stop();
+        audio->speaker(false);
         s_on = 0;
         dk_log("toneplay: off");
     }
@@ -47,7 +48,7 @@ static void on_key(uint8_t type, uint8_t key)
 {
     if (type != EV_PRESS && type != EV_REPEAT) return;
     if (key == K_EXIT) { set_on(0); dk->quit(); return; }
-    if (key == K_MENU) { set_on(!s_on); draw(); return; }
+    if (key == K_MENU) { if (type == EV_PRESS) { set_on(!s_on); draw(); } return; }   /* not while it is held */
     if (key == K_UP && s_hz < 3000) { s_hz = (uint16_t)(s_hz + 100); draw(); dk_log("toneplay: %u", s_hz); }
     if (key == K_DOWN && s_hz > 200) { s_hz = (uint16_t)(s_hz - 100); draw(); dk_log("toneplay: %u", s_hz); }
 }

@@ -13,7 +13,7 @@ typedef struct {
     int  (*state)(void);                               /* CEC_APRS_* bits */
     int  (*info)(cec_aprsinfo_t *out);                                  /* beacon state: on, timing, next beacon in s, heard / unread counts; 0 ok */
     int  (*heard_count)(void);                                          /* stations in the heard list */
-    bool (*heard)(int i, cec_aprs_st_t *out);                           /* station i (0 = newest): call, position, symbol, course, speed, comment */
+    bool (*heard)(int i, cec_aprs_st_t *out);                           /* station i (heard_count() - 1 = the station added last, 0 = the first; a known station keeps its place): call, position, symbol, course, speed, comment */
     int  (*msg_count)(void);                                            /* messages received */
     bool (*msg)(int i, cec_aprs_msg_t *out);                            /* message i: from, text */
     int  (*send)(const char *to, const char *text);    /* 0 queued, -1 bad, -2 APRS off, -3 busy, -4 permission */

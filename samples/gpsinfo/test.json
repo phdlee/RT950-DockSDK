@@ -1,10 +1,15 @@
 [
-  { "install": "build/gpsinfo.cpk" },
-  { "run": "GPS Info", "entry": 0, "seconds": 2 },
-  { "expect_running": true },
-  { "expect_log": "gpsinfo started" },
-  { "screenshot": "build/shots/main.png" },
-  { "press": "EXIT" },
-  { "wait": 0.5 },
-  { "expect_running": false }
+  {"install": "build/gpsinfo.cpk"},
+  {"run": "GPS Info", "entry": 0, "seconds": 2},
+  {"expect_running": true},
+  {"expect_log": "gpsinfo started"},
+  {"tool": "set_gps", "args": {"fix": true, "time": true, "lat": 37.5665, "lon": 126.978}},
+  {"wait_log": "gpsinfo: fix lat=37566\\d+ lon=12697\\d+ grid=PM37LN", "timeout": 10},
+  {"screenshot": "build/shots/main.png"},
+  {"tool": "set_gps", "args": {"fix": true, "time": true, "lat": -33.8568, "lon": 151.2153}},
+  {"wait_log": "gpsinfo: fix lat=-33856\\d+ lon=1512\\d+ grid=QF56OD", "timeout": 10},
+  {"press": "EXIT"},
+  {"wait": 0.5},
+  {"expect_running": false},
+  {"expect_stack_free_min": 1024}
 ]

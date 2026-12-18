@@ -44,13 +44,13 @@ static void on_tick(void)
 }
 ```
 
-## GPS position (sample: `samples/satlist`; `perms: ["gps"]` switches the GPS on)
+## GPS position (sample: `samples/gpsinfo`; `perms: ["gps"]` switches the GPS on)
 
 ```c
 cec_gps_t g;
 char b[40];
 if (gps->get(&g) && g.fix) {
-    /* Dock vsnprintf has no %f: print 1e-6 degrees as integers (see samples/gpsinfo) */
+    /* never %f: it restarts the radio on Docks up to 1.8 - print 1e-6 degrees as integers (see samples/gpsinfo) */
     int32_t a = g.lat < 0 ? -g.lat : g.lat;
     dk_sprintf(b, sizeof b, "%s%ld.%05ld", g.lat < 0 ? "-" : "",
                (long)(a / 1000000), (long)((a / 10) % 100000));

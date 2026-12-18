@@ -1,5 +1,5 @@
 /*
- * sysinfo - battery, theme, Dock version and module list (cec/sys.h).
+ * sysinfo - battery, theme, Dock version and module count (cec/sys.h).
  */
 #include "cec_sdk.h"
 
@@ -10,9 +10,6 @@ static void draw(void)
     char b[48];
     cec_power_t p;
     cec_sys_t si;
-    gfx->fill(20, 0, 240, 300, C_BLACK);
-    gfx->title("SYS INFO", 0, C_BAR);
-
     dk_sprintf(b, sizeof b, "dk %u  modules %d", dk->version, dk->mod_count());
     gfx->line(70, b, FONT16, C_BLACK, C_WHITE);
 
@@ -39,7 +36,6 @@ static void draw(void)
     } else {
         gfx->line(100, "no sys module", FONT16, C_BLACK, C_RED);
     }
-    gfx->line(296, "EXIT quit", FONT12, C_BLACK, C_GRAY);
 }
 
 static void on_key(uint8_t type, uint8_t key)
@@ -62,6 +58,9 @@ const void *dock_main(int entry)
     (void)entry;
     dk_modules();
     dk_log("sysinfo started");
+    gfx->fill(20, 0, 240, 300, C_BLACK);          /* once: line() paints its own background, so draw() does not flicker */
+    gfx->title("SYS INFO", 0, C_BAR);
+    gfx->line(296, "EXIT quit", FONT12, C_BLACK, C_GRAY);
     draw();
     return &CB;
 }

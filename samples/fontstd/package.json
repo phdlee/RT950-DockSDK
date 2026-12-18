@@ -2,7 +2,7 @@
   "name": "Font Std",
   "version": "1.0",
   "author": "KD8CEC",
-  "desc": "Sample: Dock standard fonts (open_std, work31)",
+  "desc": "Sample: Dock standard fonts (font->open_std)",
   "categories": ["utility", "learning"],
   "description": "Draws sample text with every Dock standard font (Barlow S11/S14/S20, JetBrains Mono M11/M16/M26) via font->open_std. No fonts in the package. Sample for FONT module v2. EXIT quits.",
   "kind": "app",

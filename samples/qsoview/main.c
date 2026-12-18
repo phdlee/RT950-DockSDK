@@ -51,8 +51,8 @@ static void on_key(uint8_t type, uint8_t key)
 {
     if (type != EV_PRESS && type != EV_REPEAT) return;
     if (key == K_EXIT) { dk->quit(); return; }
-    if (key == K_UP) s_sel++;
-    if (key == K_DOWN) s_sel--;
+    if (key == K_UP) s_sel--;                     /* 0 = the newest, on top */
+    if (key == K_DOWN) s_sel++;
     draw();
 }
 

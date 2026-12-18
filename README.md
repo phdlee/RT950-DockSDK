@@ -44,7 +44,7 @@ On a radio: the CEC RT-950 Manager, page Apps, or `python -I sdk/tools/cpkinstal
 | `AGENTS.md` | the start page and the rules for AI assistants |
 | `docs/` | the documents, below |
 | `sdk/` | headers (`include/`), start-up code (`lib/`), linker scripts (`link/`), build rules (`dock.mk`), tools (`tools/`), helper libraries (`libs/`), test signal generators (`testgen/`), `compat/` for old CEC App Store apps |
-| `samples/` | small packages, one subject each (`package.json` says which) |
+| `samples/` | small packages, one subject each (list: `samples/README.md`) |
 | `emulator/`, `firmware/` | the RT-950 emulator (command line and window) and the Dock firmware it runs |
 | `MCP/` | the MCP server for AI assistants; `MCP/README.md`, `MCP/install.py` for projects in other folders |
 

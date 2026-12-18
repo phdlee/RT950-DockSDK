@@ -5,7 +5,8 @@
 #include "cec_sdk.h"
 
 static uint8_t s_work[8192] __attribute__((aligned(8)));
-static uint8_t s_cols[120], s_disp[120], s_peak[120];
+#define W 240                                     /* spectrum() reads one value per pixel column */
+static uint8_t s_cols[W], s_disp[W], s_peak[W];
 static uint32_t s_t;
 static int s_ok;
 
@@ -14,9 +15,9 @@ static void draw_frame(void)
     char b[32];
     int level = 0;
     if (!s_ok || !scope) return;
-    if (scope->af_frame(s_cols, 120, 3000u, &level) != 1) return;
-    scope->smooth(s_disp, s_peak, s_cols, 120, 4, 2);
-    scope->spectrum(80, 0, 240, 100, s_disp, s_peak, CEC_PAL_SPECTRUM, C_BLACK, 20,
+    if (scope->af_frame(s_cols, W, 3000u, &level) != 1) return;
+    scope->smooth(s_disp, s_peak, s_cols, W, 4, 2);
+    scope->spectrum(80, 0, W, 100, s_disp, s_peak, CEC_PAL_SPECTRUM, C_BLACK, 20,
                     CEC_SP_FILL | CEC_SP_PEAK | CEC_SP_GRID);
     dk_sprintf(b, sizeof b, "AF  %d dBFS", level);
     gfx->line(200, b, FONT12, C_BLACK, C_WHITE);

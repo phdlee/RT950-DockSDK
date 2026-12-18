@@ -52,7 +52,7 @@ Rules for every table: members are only ever APPENDED (a newer Dock has more at 
 | `void (*quit)(void);` | leave after the current callback (apps) |
 | `void (*log)(const char *fmt, ...);` | test / debug log (CAT 0x2800 ring, emulator app_log) |
 | `void (*vlog)(const char *fmt, va_list ap);` | dk->log with a va_list |
-| `int (*vsnprintf)(char *buf, size_t n, const char *fmt, va_list ap);` | the Dock's vsnprintf (newlib-nano: %d %u %x %s %c %f %ld) |
+| `int (*vsnprintf)(char *buf, size_t n, const char *fmt, va_list ap);` | the Dock's vsnprintf (newlib-nano: %d %u %x %s %c %ld; NOT %f: it restarts the radio on Docks up to 1.8, print scaled integers) |
 | `int (*snprintf)(char *buf, size_t n, const char *fmt, ...);` | the same with ... arguments (dk_sprintf() in cec_sdk.h) |
 | `void (*beep)(uint16_t hz, uint16_t ms);` | a tone on the speaker: hz, ms (blocking for ms) |
 | `void (*backlight_wake)(void);` | switch the backlight on / restart its timer (the user did something) |
@@ -119,7 +119,7 @@ cec/aprs.h - module APRS: the Dock's APRS engine (AFSK 1200, beacons, stations h
 | `int (*state)(void);` | CEC_APRS_* bits |
 | `int (*info)(cec_aprsinfo_t *out);` | beacon state: on, timing, next beacon in s, heard / unread counts; 0 ok |
 | `int (*heard_count)(void);` | stations in the heard list |
-| `bool (*heard)(int i, cec_aprs_st_t *out);` | station i (0 = newest): call, position, symbol, course, speed, comment |
+| `bool (*heard)(int i, cec_aprs_st_t *out);` | station i (heard_count() - 1 = the station added last, 0 = the first; a known station keeps its place): call, position, symbol, course, speed, comment |
 | `int (*msg_count)(void);` | messages received |
 | `bool (*msg)(int i, cec_aprs_msg_t *out);` | message i: from, text |
 | `int (*send)(const char *to, const char *text);` | 0 queued, -1 bad, -2 APRS off, -3 busy, -4 permission |

@@ -23,4 +23,4 @@ Write it in plain English, present tense, the words the screen shows (key names 
 Required: `summary`, `keys` (each with `key` and `action`), `how_to` (each with `task` and `steps`). Recommended: `requires`,
 `screens`, `faq`, `limits`. Keep it true to the code: when keys change, change the manual in the same commit.
 
-A first version to fill in comes with every new package (`newpkg.py` / `new_package`). The samples have none.
+A first version to fill in comes with every new package (`newpkg.py` / `new_package`). The newer samples (`samples/gpsinfo` ...) have one too.

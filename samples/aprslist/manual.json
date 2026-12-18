@@ -5,6 +5,7 @@
     { "name": "MAIN", "what": "Heard count and station list with comment" }
   ],
   "keys": [
+    { "key": "UP / DOWN", "action": "select a station (the newest is on top)" },
     { "key": "EXIT", "action": "leave" }
   ],
   "how_to": [

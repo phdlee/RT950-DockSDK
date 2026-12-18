@@ -22,8 +22,6 @@ static void push(uint16_t id)
 static void draw(void)
 {
     char b[40];
-    gfx->fill(20, 0, 240, 300, C_BLACK);
-    gfx->title("BUS DEMO", 0, C_BAR);
     if (dk->version < 4) {
         gfx->line(140, "needs Dock 4+ event bus", FONT12, C_BLACK, C_RED);
         return;
@@ -34,8 +32,7 @@ static void draw(void)
         dk_sprintf(b, sizeof b, "[%d] id %u", i, s_ids[i]);
         gfx->line(90 + i * 18, b, FONT16, C_BLACK, C_WHITE);
     }
-    if (s_n == 0) gfx->line(140, "waiting for bus events...", FONT12, C_BLACK, C_GRAY);
-    gfx->line(296, "EXIT quit", FONT12, C_BLACK, C_GRAY);
+    if (s_n == 0) gfx->line(90, "waiting for bus events...", FONT12, C_BLACK, C_GRAY);
 }
 
 static void on_key(uint8_t type, uint8_t key)
@@ -76,6 +73,9 @@ const void *dock_main(int entry)
     (void)entry;
     dk_modules();
     dk_log("busdemo started");
+    gfx->fill(20, 0, 240, 300, C_BLACK);          /* once: line() paints its own background, so draw() does not flicker */
+    gfx->title("BUS DEMO", 0, C_BAR);
+    gfx->line(296, "EXIT quit", FONT12, C_BLACK, C_GRAY);
     if (dk->version >= 4) {
         cec_bus_ev_t e;
         if (dk->bus_last(CEC_BUS_BATTERY, &e)) push(e.id);

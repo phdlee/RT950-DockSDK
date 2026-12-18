@@ -5,6 +5,8 @@
     { "name": "MAIN", "what": "Frequency and ON/off status" }
   ],
   "keys": [
+    { "key": "MENU", "action": "start / stop the tone" },
+    { "key": "UP / DOWN", "action": "100 Hz higher / lower (200 to 3000 Hz)" },
     { "key": "EXIT", "action": "leave" }
   ],
   "how_to": [

@@ -1,12 +1,17 @@
 [
-  { "install": "build/toneplay.cpk" },
-  { "run": "Tone Play", "entry": 0, "seconds": 2 },
-  { "expect_running": true },
-  { "expect_log": "toneplay started" },
-  { "press": "MENU" },
-  { "expect_log": "toneplay: on" },
-  { "screenshot": "build/shots/main.png" },
-  { "press": "EXIT" },
-  { "wait": 0.5 },
-  { "expect_running": false }
+  {"install": "build/toneplay.cpk"},
+  {"run": "Tone Play", "entry": 0, "seconds": 2},
+  {"expect_running": true},
+  {"expect_log": "toneplay started"},
+  {"press": "MENU"},
+  {"wait_log": "toneplay: on 1000 Hz", "timeout": 3},
+  {"screenshot": "build/shots/main.png"},
+  {"press": "UP", "gap": 0.4},
+  {"expect_log": "toneplay: 1100"},
+  {"press": "MENU"},
+  {"wait_log": "toneplay: off", "timeout": 3},
+  {"press": "EXIT"},
+  {"wait": 0.5},
+  {"expect_running": false},
+  {"expect_stack_free_min": 1024}
 ]

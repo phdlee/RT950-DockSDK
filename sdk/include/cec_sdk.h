@@ -97,6 +97,6 @@ char *strncpy(char *d, const char *s, size_t n);
 char *strcpy(char *d, const char *s);
 char *strcat(char *d, const char *s);
 char *strchr(const char *s, int c);
-int   dk_sprintf(char *buf, size_t n, const char *fmt, ...);   /* = dk->vsnprintf: %d %u %x %s %c %f */
+int   dk_sprintf(char *buf, size_t n, const char *fmt, ...);   /* = dk->vsnprintf: %d %u %x %s %c %ld - not %f (restarts the radio on Docks up to 1.8) */
 #endif
 #endif

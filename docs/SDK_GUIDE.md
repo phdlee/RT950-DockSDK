@@ -308,7 +308,8 @@ static = 41 rows).
   drawing, no flash, no logging there).
 * The stack is the Dock's (about 4 KB free): keep locals small (< 1 KB), no recursion, no large arrays on the stack.
 * No `malloc`, no newlib: use `dk_sprintf` (= `snprintf`), the string functions declared in `cec_sdk.h`, `mathf->sinf` ...
-  Floats are single precision (`-fsingle-precision-constant`); `%f` works in `dk_sprintf`.
+  Floats are single precision (`-fsingle-precision-constant`); **Never use `%f`** in `dk_sprintf` /
+  `dk_log`: on Docks up to 1.8 it restarts the radio. Print scaled integers (`"%ld.%02ld"`, see `samples/gpsinfo`).
 * Never block; poll in `tick` (time: `dk->millis()`). Never write the flash in a loop: `dk->data_write`, `dk->cfg_set`
   rewrite a 4 KB sector each time.
 * Permissions (`perms`): `tx` for anything that transmits, `radio` to change VFOs / the settings tree, `chwrite` for

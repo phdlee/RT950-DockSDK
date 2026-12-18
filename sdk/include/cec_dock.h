@@ -405,7 +405,7 @@ typedef struct cec_dock {
     void (*quit)(void);                                           /* leave after the current callback (apps) */
     void (*log)(const char *fmt, ...);                            /* test / debug log (CAT 0x2800 ring, emulator app_log) */
     void (*vlog)(const char *fmt, va_list ap);                          /* dk->log with a va_list */
-    int  (*vsnprintf)(char *buf, size_t n, const char *fmt, va_list ap); /* the Dock's vsnprintf (newlib-nano: %d %u %x %s %c %f %ld) */
+    int  (*vsnprintf)(char *buf, size_t n, const char *fmt, va_list ap); /* the Dock's vsnprintf (newlib-nano: %d %u %x %s %c %ld; NOT %f: it restarts the radio on Docks up to 1.8, print scaled integers) */
     int  (*snprintf)(char *buf, size_t n, const char *fmt, ...);        /* the same with ... arguments (dk_sprintf() in cec_sdk.h) */
     void (*beep)(uint16_t hz, uint16_t ms);                             /* a tone on the speaker: hz, ms (blocking for ms) */
     void (*backlight_wake)(void);                                       /* switch the backlight on / restart its timer (the user did something) */

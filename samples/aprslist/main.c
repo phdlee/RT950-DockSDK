@@ -4,7 +4,7 @@
  */
 #include "cec_sdk.h"
 
-static int s_sel;
+static int s_sel;          /* 0 = the station added last, on top */
 
 static void draw(void)
 {
@@ -29,13 +29,13 @@ static void draw(void)
             cec_aprs_st_t st;
             int idx = s_sel - (s_sel < 4 ? s_sel : 4) + i;
             if (idx < 0 || idx >= n) continue;
-            if (!aprs->heard(idx, &st)) continue;
+            if (!aprs->heard(n - 1 - idx, &st)) continue;
             dk_sprintf(b, sizeof b, "%s %s", st.call, st.has_pos ? "pos" : "");
             gfx->line(84 + i * 20, b, FONT16, C_BLACK, idx == s_sel ? C_YELLOW : C_WHITE);
         }
         {
             cec_aprs_st_t st;
-            if (aprs->heard(s_sel, &st)) {
+            if (aprs->heard(n - 1 - s_sel, &st)) {
                 if (st.comment[0]) gfx->line(260, st.comment, FONT12, C_BLACK, C_GRAY);
                 dk_log("aprslist: sel=%d call=%s", s_sel, st.call);
             }
@@ -48,8 +48,8 @@ static void on_key(uint8_t type, uint8_t key)
 {
     if (type != EV_PRESS && type != EV_REPEAT) return;
     if (key == K_EXIT) { dk->quit(); return; }
-    if (key == K_UP) s_sel++;
-    if (key == K_DOWN) s_sel--;
+    if (key == K_UP) s_sel--;
+    if (key == K_DOWN) s_sel++;
     draw();
 }
 

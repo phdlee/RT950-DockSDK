@@ -1,5 +1,5 @@
 /*
- * fontstd - Dock standard fonts via font->open_std (work31, cec/font.h v2).
+ * fontstd - Dock standard fonts via font->open_std (cec/font.h v2).
  * No fonts in the package assets.
  */
 #include "cec_sdk.h"

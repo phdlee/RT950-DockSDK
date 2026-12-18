@@ -5,6 +5,7 @@
     { "name": "MAIN", "what": "Frequency, RSSI/SNR, fmlist count" }
   ],
   "keys": [
+    { "key": "UP / DOWN", "action": "tune 100 kHz up / down (87.5 to 108 MHz)" },
     { "key": "EXIT", "action": "leave" }
   ],
   "how_to": [
