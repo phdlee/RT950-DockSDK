@@ -1,0 +1,19 @@
+{
+  "name": "Bcast FM",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Sample: Si4732 FM broadcast receive",
+  "categories": ["radio", "learning"],
+  "description": "Tunes the Si4732 broadcast chip to FM (default 98.10 MHz), shows RSSI/SNR and optional fmlist.db count. UP/DOWN step 100 kHz. Sample for the bcast module. EXIT quits.",
+  "kind": "app",
+  "perms": ["bcast"],
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#1E8A5A",
+  "components": [
+    { "kind": "app", "bin": "build/main.bin" }
+  ],
+  "entries": [
+    { "name": "Bcast FM", "comp": 0, "id": 0, "menu": true, "size": "standard" }
+  ]
+}

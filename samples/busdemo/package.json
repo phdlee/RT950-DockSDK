@@ -1,0 +1,18 @@
+{
+  "name": "Bus Demo",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Sample: Dock event bus poll / last",
+  "categories": ["system", "learning"],
+  "description": "Polls the Dock event bus (bus_poll / bus_last) and lists recent event ids (battery, GPS fix, etc.). Sample for Dock 4+ EVENTS.md. EXIT quits.",
+  "kind": "app",
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#606020",
+  "components": [
+    { "kind": "app", "bin": "build/main.bin" }
+  ],
+  "entries": [
+    { "name": "Bus Demo", "comp": 0, "id": 0, "menu": true, "size": "standard" }
+  ]
+}

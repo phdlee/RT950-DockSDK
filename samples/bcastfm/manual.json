@@ -1,0 +1,19 @@
+{
+  "summary": "Si4732 FM broadcast receive with RSSI/SNR; UP/DOWN tune.",
+  "requires": [ "bcast permission" ],
+  "screens": [
+    { "name": "MAIN", "what": "Frequency, RSSI/SNR, fmlist count" }
+  ],
+  "keys": [
+    { "key": "EXIT", "action": "leave" }
+  ],
+  "how_to": [
+    { "task": "Open the sample", "steps": [ "Install the .cpk", "Start it from the Apps menu", "Press EXIT to leave" ] }
+  ],
+  "faq": [
+    { "q": "Is this a full app?", "a": "No. It is a small SDK sample that shows one API." }
+  ],
+  "limits": [
+    "Sample only; not a finished product app"
+  ]
+}

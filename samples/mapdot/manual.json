@@ -1,0 +1,19 @@
+{
+  "summary": "World dot map with day/night shade; marks radio position when known.",
+  "requires": [ "optional GPS for a position mark" ],
+  "screens": [
+    { "name": "MAIN", "what": "Map, vector size, mark count" }
+  ],
+  "keys": [
+    { "key": "EXIT", "action": "leave" }
+  ],
+  "how_to": [
+    { "task": "Open the sample", "steps": [ "Install the .cpk", "Start it from the Apps menu", "Press EXIT to leave" ] }
+  ],
+  "faq": [
+    { "q": "Is this a full app?", "a": "No. It is a small SDK sample that shows one API." }
+  ],
+  "limits": [
+    "Sample only; not a finished product app"
+  ]
+}

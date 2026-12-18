@@ -1,0 +1,19 @@
+{
+  "name": "Tone Play",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Sample: speaker tone with audio->out_start",
+  "categories": ["audio", "learning"],
+  "description": "Plays a square-wave tone through the speaker using the audio module. MENU starts or stops, UP/DOWN change the frequency. Sample for audio->out_start / speaker. EXIT quits.",
+  "kind": "app",
+  "perms": ["audio"],
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#C04000",
+  "components": [
+    { "kind": "app", "bin": "build/main.bin" }
+  ],
+  "entries": [
+    { "name": "Tone Play", "comp": 0, "id": 0, "menu": true, "size": "standard" }
+  ]
+}

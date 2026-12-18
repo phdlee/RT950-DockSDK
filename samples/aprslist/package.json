@@ -1,0 +1,18 @@
+{
+  "name": "APRS List",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Sample: browse APRS stations heard (read-only)",
+  "categories": ["aprs", "learning"],
+  "description": "Lists stations from the Dock APRS heard list (call, position flag, comment). Read-only: no beacon or send. Sample for the aprs module. UP/DOWN select, EXIT quits.",
+  "kind": "app",
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#A03070",
+  "components": [
+    { "kind": "app", "bin": "build/main.bin" }
+  ],
+  "entries": [
+    { "name": "APRS List", "comp": 0, "id": 0, "menu": true, "size": "standard" }
+  ]
+}

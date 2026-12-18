@@ -1,0 +1,19 @@
+{
+  "summary": "Demo of Dock standard fonts via font->open_std (no package fonts).",
+  "requires": [ "standard fonts in SPI flash (Manager once, or emulator test writes them)" ],
+  "screens": [
+    { "name": "MAIN", "what": "Sample lines for S11/S14/S20 and M11/M16/M26" }
+  ],
+  "keys": [
+    { "key": "EXIT", "action": "leave" }
+  ],
+  "how_to": [
+    { "task": "Open the sample", "steps": [ "Install the .cpk", "Start it from the Apps menu", "Press EXIT to leave" ] }
+  ],
+  "faq": [
+    { "q": "Is this a full app?", "a": "No. It is a small SDK sample that shows one API." }
+  ],
+  "limits": [
+    "Sample only; not a finished product app"
+  ]
+}

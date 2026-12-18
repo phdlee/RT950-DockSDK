@@ -1,0 +1,18 @@
+{
+  "name": "QSO View",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Sample: browse the Dock contact log",
+  "categories": ["utility", "learning"],
+  "description": "Lists contacts from the Dock QSO log (call and mode). Sample for the qsolog module (Dock 2026-12-02+). UP/DOWN select, EXIT quits.",
+  "kind": "app",
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#505080",
+  "components": [
+    { "kind": "app", "bin": "build/main.bin" }
+  ],
+  "entries": [
+    { "name": "QSO View", "comp": 0, "id": 0, "menu": true, "size": "standard" }
+  ]
+}

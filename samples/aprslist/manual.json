@@ -1,0 +1,19 @@
+{
+  "summary": "Browse APRS stations the radio has heard (read-only, no TX).",
+  "requires": [ "APRS engine may be empty until stations are heard" ],
+  "screens": [
+    { "name": "MAIN", "what": "Heard count and station list with comment" }
+  ],
+  "keys": [
+    { "key": "EXIT", "action": "leave" }
+  ],
+  "how_to": [
+    { "task": "Open the sample", "steps": [ "Install the .cpk", "Start it from the Apps menu", "Press EXIT to leave" ] }
+  ],
+  "faq": [
+    { "q": "Is this a full app?", "a": "No. It is a small SDK sample that shows one API." }
+  ],
+  "limits": [
+    "Sample only; not a finished product app"
+  ]
+}

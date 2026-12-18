@@ -1,0 +1,18 @@
+{
+  "name": "Sys Info",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Sample: battery, theme, Dock version and system state",
+  "categories": ["system", "utility", "learning"],
+  "description": "Shows Dock API version, module count, battery voltage and percent, theme, CPU MHz, firmware string and GPS/BT/APRS flags. Sample for the sys module. EXIT quits.",
+  "kind": "app",
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#406080",
+  "components": [
+    { "kind": "app", "bin": "build/main.bin" }
+  ],
+  "entries": [
+    { "name": "Sys Info", "comp": 0, "id": 0, "menu": true, "size": "standard" }
+  ]
+}

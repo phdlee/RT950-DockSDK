@@ -1,0 +1,19 @@
+{
+  "name": "Scope Demo",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Sample: AF spectrum bars via the scope module",
+  "categories": ["radio", "learning"],
+  "description": "Tunes 145.500 MHz FM and draws the receiver audio spectrum with scope->af_begin / af_frame / spectrum. Sample for the scope module (Dock 2026-11-28+). EXIT quits.",
+  "kind": "app",
+  "perms": ["radio"],
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#206040",
+  "components": [
+    { "kind": "app", "bin": "build/main.bin" }
+  ],
+  "entries": [
+    { "name": "Scope Demo", "comp": 0, "id": 0, "menu": true, "size": "standard" }
+  ]
+}

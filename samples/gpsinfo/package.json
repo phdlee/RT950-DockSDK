@@ -1,0 +1,19 @@
+{
+  "name": "GPS Info",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Sample: GPS fix, stored position and Maidenhead grid",
+  "categories": ["gps", "utility", "learning"],
+  "description": "Shows the live GPS fix (or the radio's stored position), UTC time, Maidenhead locator and the station call/grid. Sample for the gps module and cecgeo. EXIT quits.",
+  "kind": "app",
+  "perms": ["gps"],
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#1E6FD0",
+  "components": [
+    { "kind": "app", "bin": "build/main.bin" }
+  ],
+  "entries": [
+    { "name": "GPS Info", "comp": 0, "id": 0, "menu": true, "size": "standard" }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "summary": "Shows GPS fix or stored position, UTC, Maidenhead grid and station call/grid.",
+  "requires": [ "GPS permission; a fix or a stored radio position for coordinates" ],
+  "screens": [
+    { "name": "MAIN", "what": "Lat/lon, grid, altitude, UTC, station call/grid, GPS on/off" }
+  ],
+  "keys": [
+    { "key": "EXIT", "action": "leave" }
+  ],
+  "how_to": [
+    { "task": "Open the sample", "steps": [ "Install the .cpk", "Start it from the Apps menu", "Press EXIT to leave" ] }
+  ],
+  "faq": [
+    { "q": "Is this a full app?", "a": "No. It is a small SDK sample that shows one API." }
+  ],
+  "limits": [
+    "Sample only; not a finished product app"
+  ]
+}

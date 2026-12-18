@@ -1,0 +1,19 @@
+{
+  "name": "Map Dot",
+  "version": "1.0",
+  "author": "KD8CEC",
+  "desc": "Sample: world dot map with day/night shade",
+  "categories": ["gps", "utility", "learning"],
+  "description": "Draws the Dock world dot map (day/night shade, grid, sun) and marks the radio position when known. Shows vector map size when available. Sample for the wmap/map module. EXIT quits.",
+  "kind": "app",
+  "perms": ["gps"],
+  "icon": "icon.txt",
+  "icon_fg": "#FFFFFF",
+  "icon_bg": "#203060",
+  "components": [
+    { "kind": "app", "bin": "build/main.bin" }
+  ],
+  "entries": [
+    { "name": "Map Dot", "comp": 0, "id": 0, "menu": true, "size": "standard" }
+  ]
+}

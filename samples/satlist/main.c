@@ -6,7 +6,7 @@
 #include "cec_sdk.h"
 
 static int s_n, s_sel;
-static cec_obs_t s_obs = { 37566000, 126978000, 50, 0 };       /* Seoul, when there is no GPS fix */
+static cec_obs_t s_obs;   /* filled in dock_main: GPS/here, else 0,0 */
 
 static uint32_t now_utc(const cec_sat_t *s)
 {
@@ -80,6 +80,10 @@ const void *dock_main(int entry)
 {
     dk_modules();
     if (!sat || sat->h.ver < 2) { dk_log("sat module v2 missing"); dk->quit(); return &CB; }
+    if (!(gps && gps->here(&s_obs) == 0)) {
+        s_obs.lat_e6 = 0; s_obs.lon_e6 = 0; s_obs.alt_m = 0; s_obs.pad = 0;
+        dk_log("satlist: no position, using 0,0");
+    }
     int n = sat->cat_open(0);
     char f[29]; sat->cat_file(f);
     dk_log("cat %d file %s", n, f);

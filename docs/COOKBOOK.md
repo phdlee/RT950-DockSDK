@@ -49,10 +49,14 @@ static void on_tick(void)
 ```c
 cec_gps_t g;
 char b[40];
-if (gps->get(&g) && g.fix)
-    dk_sprintf(b, sizeof b, "%.5f %.5f", (double)(g.lat * 1e-6f), (double)(g.lon * 1e-6f));   /* 1e-6 degrees */
-else
+if (gps->get(&g) && g.fix) {
+    /* Dock vsnprintf has no %f: print 1e-6 degrees as integers (see samples/gpsinfo) */
+    int32_t a = g.lat < 0 ? -g.lat : g.lat;
+    dk_sprintf(b, sizeof b, "%s%ld.%05ld", g.lat < 0 ? "-" : "",
+               (long)(a / 1000000), (long)((a / 10) % 100000));
+} else {
     dk_sprintf(b, sizeof b, "no fix");
+}
 gfx->line(100, b, FONT16, C_BLACK, C_WHITE);
 ```
 
